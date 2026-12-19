@@ -287,14 +287,13 @@ function cardHTML(item, rank=0){
 async function loadHome(){
   document.getElementById("adult-sw").className = "switch" + (adultOn?" on":"");
   try {
-    const r = await fetch(`${API}/api/v1/home?adult=${adultOn}`);
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);const r=await fetch(`${API}/api/v1/home?adult=${adultOn}`,{signal:ctrl.signal});clearTimeout(t);
     homeData = await r.json();
     renderHome(homeData.rows);
   } catch(e){
     document.getElementById("rows-slot").innerHTML = `<div style="text-align:center;padding:40px;color:#EF4444;">Server waking up...<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;
   }
-  const sp = document.getElementById("splash");
-  sp.style.opacity = "0"; setTimeout(()=>sp.style.display="none", 400);
+  
 }
 
 function renderHome(rows){
