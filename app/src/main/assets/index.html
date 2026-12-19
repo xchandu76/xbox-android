@@ -9,7 +9,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
 body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:72px;overflow-x:hidden;}
 /* Splash */
-#splash{position:fixed;inset:0;background:#0F1115;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s;}
+#splash{display:none!important;position:fixed;inset:0;background:#0F1115;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s;}
 .x-logo{width:76px;height:76px;border-radius:18px;border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:var(--green);box-shadow:0 0 28px rgba(0,230,118,.35);}
 /* Top Bar */
 .topbar{position:sticky;top:0;z-index:50;background:rgba(15,17,21,.96);backdrop-filter:blur(10px);padding:10px 12px 6px;}
@@ -250,6 +250,7 @@ body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSys
 </div>
 
 <script>
+window.onerror=function(m,u,l){document.getElementById("rows-slot").innerHTML="<div style=padding:20px;color:#ff5252>JS Error: "+m+" (Line "+l+")</div>";};
 const API = "https://xbox-backend.onrender.com";
 let homeData = null, currentItem = null, isLandscape = false, isLocked = false;
 setTimeout(()=>{const sp=document.getElementById("splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.style.display="none",400);}},1000);
