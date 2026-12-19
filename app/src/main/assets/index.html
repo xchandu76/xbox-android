@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Xbox</title>
+<style>
+:root{--bg:#0F1115;--card:#181B22;--card2:#222631;--green:#00E676;--txt:#FFFFFF;--muted:#9CA3AF;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding-bottom:72px;overflow-x:hidden;}
+/* Splash */
+#splash{position:fixed;inset:0;background:#0F1115;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s;}
+.x-logo{width:76px;height:76px;border-radius:18px;border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:var(--green);box-shadow:0 0 28px rgba(0,230,118,.35);}
+/* Top Bar */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(15,17,21,.96);backdrop-filter:blur(10px);padding:10px 12px 6px;}
+.search-row{display:flex;align-items:center;gap:10px;}
+.mini-logo{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--green);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--green);font-size:18px;flex-shrink:0;}
+.search-box{flex:1;background:#20242E;border-radius:20px;display:flex;align-items:center;padding:0 6px 0 14px;height:38px;}
+.search-box input{flex:1;background:none;border:none;color:#fff;font-size:14px;outline:none;}
+.search-btn{color:var(--green);font-weight:700;font-size:13px;padding:6px 10px;background:none;border:none;}
+.cats{display:flex;gap:18px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none;}
+.cats::-webkit-scrollbar{display:none;}
+.cat{color:var(--muted);font-size:15px;font-weight:600;white-space:nowrap;padding-bottom:4px;border-bottom:2px solid transparent;}
+.cat.active{color:#fff;font-size:16px;border-color:var(--green);}
+/* Hero */
+.hero{position:relative;margin:8px 12px 16px;border-radius:16px;overflow:hidden;height:215px;background:var(--card);}
+.hero img.bg{width:100%;height:100%;object-fit:cover;opacity:.85;}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(to top,#0F1115 8%,rgba(15,17,21,.2) 60%,transparent);}
+.hero-card{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(24,27,34,.88);backdrop-filter:blur(8px);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:10px;}
+.hero-card img{width:42px;height:56px;border-radius:7px;object-fit:cover;}
+.hero-info{flex:1;min-width:0;}
+.hero-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hero-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.play-fab{width:38px;height:38px;border-radius:50%;background:var(--green);color:#000;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;flex-shrink:0;}
+/* Rows */
+.sec-head{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px;}
+.sec-head h3{font-size:17px;font-weight:700;}
+.sec-head span{font-size:12px;color:var(--muted);}
+.row{display:flex;gap:10px;overflow-x:auto;padding:0 12px 16px;scrollbar-width:none;}
+.row::-webkit-scrollbar{display:none;}
+.card{width:112px;flex-shrink:0;position:relative;}
+.poster-wrap{position:relative;width:112px;height:162px;border-radius:10px;overflow:hidden;background:var(--card);}
+.poster-wrap img{width:100%;height:100%;object-fit:cover;}
+.badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;}
+.rate{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.75);color:#FFD54F;font-size:11px;font-weight:700;padding:2px 5px;border-radius:4px;}
+.rank-num{position:absolute;bottom:-6px;left:4px;font-size:44px;font-weight:900;color:rgba(255,255,255,.85);text-shadow:0 2px 10px #000;line-height:1;}
+.card-title{font-size:12px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#E5E7EB;}
+/* Grid (Filter / Saved) */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;}
+.grid .card{width:100%;}
+.grid .poster-wrap{width:100%;height:155px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;}
+.chip{background:var(--card2);color:#E5E7EB;padding:6px 12px;border-radius:16px;font-size:12px;border:1px solid #2E3444;}
+.chip.active{background:rgba(0,230,118,.15);color:var(--green);border-color:var(--green);}
+/* Search List */
+.s-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #1C2029;}
+.s-item img{width:54px;height:76px;border-radius:8px;object-fit:cover;background:var(--card);}
+/* Bottom Nav */
+.bnav{position:fixed;bottom:0;left:0;right:0;height:62px;background:#13161C;border-top:1px solid #202530;display:flex;z-index:80;}
+.bnav button{flex:1;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;}
+.bnav button.active{color:var(--green);}
+.bnav svg{width:22px;height:22px;fill:currentColor;}
+/* Details & Player Modal */
+#modal{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;flex-direction:column;overflow-y:auto;}
+.player-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;}
+.player-wrap iframe{width:100%;height:100%;border:none;}
+.p-controls{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#151820;align-items:center;justify-content:space-between;}
+.p-btn{background:#232836;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;}
+.p-btn.green{background:var(--green);color:#000;}
+.boost-bar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#12151C;font-size:12px;color:var(--muted);}
+.boost-bar input{flex:1;accent-color:var(--green);}
+.ep-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px 12px;}
+.ep-btn{background:var(--card2);color:#fff;border:none;padding:10px 0;border-radius:8px;font-weight:700;font-size:13px;}
+.ep-btn.active{background:var(--green);color:#000;}
+.page{display:none;}
+.page.active{display:block;}
+.me-card{margin:12px;background:var(--card);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;}
+.switch{width:46px;height:24px;background:#374151;border-radius:12px;position:relative;transition:.2s;}
+.switch.on{background:var(--green);}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;}
+.switch.on::after{left:25px;}
+.lock-overlay{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.05);display:none;align-items:center;justify-content:flex-start;padding:14px;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="x-logo">X</div>
+  <h2 style="margin-top:14px;letter-spacing:1px;">Xbox</h2>
+  <div style="color:var(--green);font-size:11px;letter-spacing:3px;margin-top:4px;">MOVIES &amp; WEBSERIES</div>
+</div>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <div class="topbar">
+    <div class="search-row">
+      <div class="mini-logo">X</div>
+      <div class="search-box" onclick="openTab('search')">
+        <input type="text" placeholder="Search Movies, Web Series..." readonly>
+        <button class="search-btn">Search</button>
+      </div>
+    </div>
+    <div class="cats" id="home-cats">
+      <div class="cat active" onclick="filterHomeCat('all',this)">Trending</div>
+      <div class="cat" onclick="filterHomeCat('movie',this)">Movie</div>
+      <div class="cat" onclick="filterHomeCat('tv',this)">Web Series</div>
+      <div class="cat" onclick="filterHomeCat('hindi',this)">Bollywood</div>
+      <div class="cat" onclick="openTab('filter')">Filter</div>
+    </div>
+  </div>
+  <div id="hero-slot"></div>
+  <div id="rows-slot" style="padding-top:4px;"><div style="text-align:center;padding:40px;color:var(--muted);">Loading Xbox Catalog...</div></div>
+</div>
+
+<!-- FILTER PAGE -->
+<div id="page-filter" class="page">
+  <div class="topbar"><h3 style="padding:6px 4px;">Filter &amp; Explore</h3></div>
+  <div class="chips" id="filter-chips">
+    <div class="chip active" onclick="loadFilter('all',this)">All</div>
+    <div class="chip" onclick="loadFilter('movie',this)">Movies</div>
+    <div class="chip" onclick="loadFilter('tv',this)">Web Series</div>
+    <div class="chip" onclick="loadFilter('hindi',this)">Hindi / Bollywood</div>
+    <div class="chip" onclick="loadFilter('top',this)">Top Rated</div>
+  </div>
+  <div class="grid" id="filter-grid"></div>
+</div>
+
+<!-- SEARCH PAGE -->
+<div id="page-search" class="page">
+  <div class="topbar">
+    <div class="search-row">
+      <div class="search-box">
+        <input id="search-input" type="text" placeholder="Money Heist, One Piece, Avengers..." onkeydown="if(event.key==='Enter')doSearch()">
+        <button class="search-btn" onclick="doSearch()">Search</button>
+      </div>
+    </div>
+  </div>
+  <div id="search-discover">
+    <div class="sec-head"><h3>🔥 Everyone is searching</h3></div>
+    <div class="chips">
+      <div class="chip" onclick="quickSearch('Money Heist')">Money Heist</div>
+      <div class="chip" onclick="quickSearch('One Piece')">One Piece</div>
+      <div class="chip" onclick="quickSearch('Breaking Bad')">Breaking Bad</div>
+      <div class="chip" onclick="quickSearch('Avengers')">Avengers</div>
+      <div class="chip" onclick="quickSearch('Dune')">Dune</div>
+      <div class="chip" onclick="quickSearch('Panchayat')">Panchayat</div>
+    </div>
+    <div class="sec-head"><h3>Recent</h3><span onclick="clearRecent()">Clear</span></div>
+    <div class="chips" id="recent-chips"></div>
+  </div>
+  <div id="search-results"></div>
+</div>
+
+<!-- SAVED PAGE -->
+<div id="page-saved" class="page">
+  <div class="topbar"><h3 style="padding:6px 4px;">My List &amp; History</h3></div>
+  <div class="sec-head"><h3>Watch History</h3></div>
+  <div class="row" id="history-row"></div>
+  <div class="sec-head"><h3>My Saved List</h3></div>
+  <div class="grid" id="saved-grid"></div>
+</div>
+
+<!-- ME PAGE -->
+<div id="page-me" class="page">
+  <div class="topbar"><h3 style="padding:6px 4px;">Profile &amp; Settings</h3></div>
+  <div class="me-card" style="background:linear-gradient(135deg,#192820,#181B22);border:1px solid rgba(0,230,118,.3);">
+    <div>
+      <div style="font-size:18px;font-weight:800;">Xbox Pro Member</div>
+      <div style="font-size:12px;color:var(--green);margin-top:3px;">Ad-Blocker Active • Multi-Server HD</div>
+    </div>
+    <div class="mini-logo">X</div>
+  </div>
+  <div class="me-card" onclick="toggleAdult()">
+    <div>
+      <div style="font-weight:700;">18+ Adult Content</div>
+      <div style="font-size:12px;color:var(--muted);">Show 18+ row in Home &amp; Search</div>
+    </div>
+    <div id="adult-sw" class="switch"></div>
+  </div>
+  <div class="me-card" onclick="localStorage.clear();location.reload();">
+    <div>
+      <div style="font-weight:700;">Clear Watch History &amp; Cache</div>
+      <div style="font-size:12px;color:var(--muted);">Reset saved data</div>
+    </div>
+    <span style="color:#EF4444;font-weight:700;">Clear</span>
+  </div>
+</div>
+
+<!-- DETAILS & PRO PLAYER MODAL -->
+<div id="modal">
+  <div class="topbar" style="display:flex;align-items:center;gap:12px;padding:10px 12px;">
+    <button class="p-btn" onclick="closeModal()">← Back</button>
+    <div id="m-title" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;"></div>
+    <button id="m-save-btn" class="p-btn" onclick="toggleSaveCurrent()">+ Save</button>
+  </div>
+  <div class="player-wrap">
+    <iframe id="player-frame" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>
+    <div id="lock-overlay" class="lock-overlay">
+      <button class="p-btn green" onclick="toggleLock()">🔓 Unlock</button>
+    </div>
+  </div>
+  <div class="p-controls">
+    <button class="p-btn" onclick="toggleLock()">🔒 Lock</button>
+    <button class="p-btn" onclick="toggleLandscape()">⛶ Rotate</button>
+    <button class="p-btn green" id="hold-2x" onpointerdown="toast('⚡ 2x Boost Active')" onpointerup="toast('1x Normal')">⚡ Hold 2x</button>
+    <button class="p-btn" onclick="toggleBoostPanel()">🔊 200% &amp; ☀️</button>
+  </div>
+  <div id="boost-panel" style="display:none;">
+    <div class="boost-bar">
+      <span>🔊 Vol <b id="vol-val">100%</b></span>
+      <input type="range" min="100" max="250" value="100" oninput="setBoost(this.value)">
+    </div>
+    <div class="boost-bar">
+      <span>☀️ Bright</span>
+      <input type="range" min="10" max="100" value="75" oninput="setBright(this.value)">
+    </div>
+  </div>
+  <div class="sec-head" style="padding-top:12px;"><h3>Switch HD Server</h3></div>
+  <div class="chips" id="server-chips"></div>
+  <div id="tv-section" style="display:none;">
+    <div class="sec-head">
+      <h3>Episodes</h3>
+      <select id="season-sel" style="background:var(--card2);color:#fff;border:1px solid #333;padding:4px 8px;border-radius:8px;" onchange="loadSeason(this.value)"></select>
+    </div>
+    <div class="ep-grid" id="ep-grid"></div>
+  </div>
+  <div style="padding:12px;">
+    <div id="m-meta" style="color:var(--green);font-size:13px;font-weight:600;margin-bottom:6px;"></div>
+    <p id="m-overview" style="color:var(--muted);font-size:13px;line-height:1.5;"></p>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button id="nav-home" class="active" onclick="openTab('home')">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Home
+  </button>
+  <button id="nav-filter" onclick="openTab('filter')">
+    <svg viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>Filter
+  </button>
+  <button id="nav-search" onclick="openTab('search')">
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Search
+  </button>
+  <button id="nav-saved" onclick="openTab('saved')">
+    <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>Saved
+  </button>
+  <button id="nav-me" onclick="openTab('me')">
+    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>Me
+  </button>
+</div>
+
+<script>
+const API = "https://xbox-backend.onrender.com";
+let homeData = null, currentItem = null, isLandscape = false, isLocked = false;
+let adultOn = localStorage.getItem("adult") === "true";
+
+function toast(m){ if(window.XboxBridge) XboxBridge.toast(m); }
+function setBoost(v){ document.getElementById("vol-val").innerText=v+"%"; if(window.XboxBridge) XboxBridge.setVolumeBoost(parseInt(v)); }
+function setBright(v){ if(window.XboxBridge) XboxBridge.setBrightness(parseFloat(v)/100); }
+function toggleBoostPanel(){ const p=document.getElementById("boost-panel"); p.style.display=p.style.display==="none"?"block":"none"; }
+function toggleLandscape(){ isLandscape=!isLandscape; if(window.XboxBridge) XboxBridge.setLandscape(isLandscape); }
+function toggleLock(){ isLocked=!isLocked; document.getElementById("lock-overlay").style.display=isLocked?"flex":"none"; }
+
+function openTab(name){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".bnav button").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  document.getElementById("nav-"+name).classList.add("active");
+  if(name==="saved") renderSaved();
+  if(name==="filter") loadFilter("all");
+  if(name==="search") renderRecent();
+}
+
+function cardHTML(item, rank=0){
+  const esc = encodeURIComponent(JSON.stringify(item));
+  return `<div class="card" onclick="openDetails('${esc}')">
+    <div class="poster-wrap">
+      <img loading="lazy" src="${item.poster_url || ''}" onerror="this.style.opacity=0">
+      <div class="badge">${item.media_type==='tv'?'TV':'HD'}</div>
+      <div class="rate">★ ${item.rating||''}</div>
+      ${rank?`<div class="rank-num">${rank}</div>`:''}
+    </div>
+    <div class="card-title">${item.title}</div>
+  </div>`;
+}
+
+async function loadHome(){
+  document.getElementById("adult-sw").className = "switch" + (adultOn?" on":"");
+  try {
+    const r = await fetch(`${API}/api/v1/home?adult=${adultOn}`);
+    homeData = await r.json();
+    renderHome(homeData.rows);
+  } catch(e){
+    document.getElementById("rows-slot").innerHTML = `<div style="text-align:center;padding:40px;color:#EF4444;">Server waking up...<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;
+  }
+  const sp = document.getElementById("splash");
+  sp.style.opacity = "0"; setTimeout(()=>sp.style.display="none", 400);
+}
+
+function renderHome(rows){
+  if(homeData && homeData.hero && homeData.hero.length){
+    const h = homeData.hero[0];
+    const esc = encodeURIComponent(JSON.stringify(h));
+    document.getElementById("hero-slot").innerHTML = `<div class="hero" onclick="openDetails('${esc}')">
+      <img class="bg" src="${h.backdrop_url||h.poster_url}">
+      <div class="hero-grad"></div>
+      <div class="hero-card">
+        <img src="${h.poster_url}">
+        <div class="hero-info">
+          <div class="hero-title">${h.title}</div>
+          <div class="hero-sub">★ ${h.rating} • ${h.release_year} • Full HD</div>
+        </div>
+        <div class="play-fab">▶</div>
+      </div>
+    </div>`;
+  }
+  document.getElementById("rows-slot").innerHTML = rows.map((row, idx)=>`
+    <div class="sec-head"><h3>${row.title}</h3><span>All &gt;</span></div>
+    <div class="row">${row.items.map((it,i)=>cardHTML(it, idx===0 && i<10 ? i+1 : 0)).join("")}</div>
+  `).join("");
+}
+
+function filterHomeCat(cat, el){
+  document.querySelectorAll("#home-cats .cat").forEach(c=>c.classList.remove("active"));
+  el.classList.add("active");
+  if(!homeData) return;
+  if(cat==="all") return renderHome(homeData.rows);
+  if(cat==="movie") return renderHome(homeData.rows.filter(r=>r.title.includes("Movie")||r.title.includes("Bollywood")));
+  if(cat==="tv") return renderHome(homeData.rows.filter(r=>r.title.includes("Series")));
+  if(cat==="hindi") return renderHome(homeData.rows.filter(r=>r.title.includes("Bollywood")));
+}
+
+function loadFilter(cat, el){
+  if(el){ document.querySelectorAll("#filter-chips .chip").forEach(c=>c.classList.remove("active")); el.classList.add("active"); }
+  if(!homeData) return;
+  let items = [];
+  homeData.rows.forEach(r=>{
+    if(cat==="all" || (cat==="movie"&&r.title.includes("Movie")) || (cat==="tv"&&r.title.includes("Series")) || (cat==="hindi"&&r.title.includes("Bollywood")) || (cat==="top"&&r.title.includes("Top")))
+      items = items.concat(r.items);
+  });
+  document.getElementById("filter-grid").innerHTML = items.slice(0,30).map(i=>cardHTML(i)).join("");
+}
+
+async function doSearch(){
+  const q = document.getElementById("search-input").value.trim();
+  if(!q) return;
+  let rec = JSON.parse(localStorage.getItem("recent")||"[]");
+  rec = [q, ...rec.filter(x=>x!==q)].slice(0,8);
+  localStorage.setItem("recent", JSON.stringify(rec));
+  document.getElementById("search-discover").style.display="none";
+  document.getElementById("search-results").innerHTML = `<div style="padding:30px;text-align:center;color:var(--muted);">Searching "${q}"...</div>`;
+  const r = await fetch(`${API}/api/v1/search?q=${encodeURIComponent(q)}&adult=${adultOn}`);
+  const d = await r.json();
+  document.getElementById("search-results").innerHTML = (d.results||[]).map(item=>{
+    const esc = encodeURIComponent(JSON.stringify(item));
+    return `<div class="s-item" onclick="openDetails('${esc}')">
+      <img src="${item.poster_url}">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:

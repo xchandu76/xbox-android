@@ -1,0 +1,190 @@
+package com.xchandu.xbox
+
+import android.annotation.SuppressLint
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.media.audiofx.LoudnessEnhancer
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.webkit.*
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import java.io.ByteArrayInputStream
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var webView: WebView
+    private lateinit var fullscreenContainer: FrameLayout
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    private val adHosts = listOf(
+        "doubleclick.net", "googlesyndication.com", "popads.net", "popcash.net",
+        "adsterra.com", "propellerads.com", "exoclick.com", "juicyads.com",
+        "onclickalgo.com", "highperformanceformat.com", "profitablegate.com",
+        "histats.com", "mc.yandex.ru", "adnxs.com", "tsyndicate.com", "acscdn.com"
+    )
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.parseColor("#0F1115")
+        window.navigationBarColor = Color.parseColor("#0F1115")
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.parseColor("#0F1115"))
+
+        webView = WebView(this)
+        fullscreenContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            visibility = View.GONE
+        }
+
+        root.addView(webView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(fullscreenContainer, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
+
+        webView.setBackgroundColor(Color.parseColor("#0F1115"))
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = true
+            allowContentAccess = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+            userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+        }
+
+        webView.addJavascriptInterface(XboxBridge(), "XboxBridge")
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                val url = request?.url?.toString()?.lowercase() ?: return null
+                if (adHosts.any { url.contains(it) }) {
+                    return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("".toByteArray()))
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return true
+                if (url.startsWith("file:///") || url.contains("xbox-backend.onrender.com")) {
+                    return false
+                }
+                return true // Block external pop-up redirects
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (customView != null) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
+                customView = view
+                customViewCallback = callback
+                fullscreenContainer.addView(view)
+                fullscreenContainer.visibility = View.VISIBLE
+                webView.visibility = View.GONE
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                hideSystemUI()
+            }
+
+            override fun onHideCustomView() {
+                fullscreenContainer.removeAllViews()
+                fullscreenContainer.visibility = View.GONE
+                webView.visibility = View.VISIBLE
+                customView = null
+                customViewCallback?.onCustomViewHidden()
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                showSystemUI()
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (customView != null) {
+                    webView.webChromeClient?.onHideCustomView()
+                    return
+                }
+                webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'exit'") { res ->
+                    if (res == ""exit"" || res == "null") finish()
+                }
+            }
+        })
+
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    private fun hideSystemUI() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+        )
+    }
+
+    private fun showSystemUI() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    }
+
+    inner class XboxBridge {
+        @JavascriptInterface
+        fun setVolumeBoost(percent: Int) {
+            runOnUiThread {
+                try {
+                    if (loudnessEnhancer == null) {
+                        loudnessEnhancer = LoudnessEnhancer(0)
+                    }
+                    val gainMb = ((percent - 100).coerceIn(0, 150)) * 12
+                    loudnessEnhancer?.setTargetGain(gainMb)
+                    loudnessEnhancer?.enabled = gainMb > 0
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun setBrightness(level: Float) {
+            runOnUiThread {
+                val lp = window.attributes
+                lp.screenBrightness = level.coerceIn(0.05f, 1.0f)
+                window.attributes = lp
+            }
+        }
+
+        @JavascriptInterface
+        fun setLandscape(enable: Boolean) {
+            runOnUiThread {
+                requestedOrientation = if (enable) {
+                    hideSystemUI()
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    showSystemUI()
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun toast(msg: String) {
+            runOnUiThread { Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    override fun onDestroy() {
+        try { loudnessEnhancer?.release() } catch (_: Exception) {}
+        super.onDestroy()
+    }
+}
