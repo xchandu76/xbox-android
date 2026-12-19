@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'exit'") { res ->
-                    if (res == ""exit"" || res == "null") finish()
+                    if (res.contains("exit") || res == "null") finish()
                 }
             }
         })
