@@ -8,7 +8,13 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.webkit.*
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -61,6 +67,35 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(root)
+        val splash = LinearLayout(this).apply {
+            tag = "XBOX_SPLASH"
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#0F1115"))
+            addView(TextView(this@MainActivity).apply {
+                text = "X"
+                textSize = 76f
+                setTextColor(Color.parseColor("#00E676"))
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "XBOX"
+                textSize = 20f
+                letterSpacing = 0.35f
+                setTextColor(Color.WHITE)
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+            })
+        }
+        root.addView(splash, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        Handler(Looper.getMainLooper()).postDelayed({
+            splash.animate().alpha(0f).setDuration(350).withEndAction {
+                root.removeView(splash)
+            }.start()
+        }, 1200)
 
         webView.setBackgroundColor(Color.parseColor("#0F1115"))
         webView.settings.apply {
