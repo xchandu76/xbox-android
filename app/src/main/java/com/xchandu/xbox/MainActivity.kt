@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return true
-                if (url.startsWith("file:///") || url.contains("xbox-backend.onrender.com")) {
+                if (url.startsWith("https://xbox.app") || url.startsWith("file:///") || url.contains("xbox-backend.onrender.com")) {
                     return false
                 }
                 return true // Block external pop-up redirects
@@ -125,7 +125,8 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        webView.loadUrl("file:///android_asset/index.html")
+        val html = assets.open("index.html").bufferedReader().use { it.readText() }
+        webView.loadDataWithBaseURL("https://xbox.app/", html, "text/html", "UTF-8", null)
     }
 
     private fun hideSystemUI() {

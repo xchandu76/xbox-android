@@ -252,7 +252,8 @@ body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSys
 <script>
 const API = "https://xbox-backend.onrender.com";
 let homeData = null, currentItem = null, isLandscape = false, isLocked = false;
-let adultOn = localStorage.getItem("adult") === "true";
+setTimeout(()=>{const sp=document.getElementById("splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.style.display="none",400);}},1000);
+let adultOn = false; try { adultOn = localStorage.getItem("adult") === "true"; } catch(e) {}
 
 function toast(m){ if(window.XboxBridge) XboxBridge.toast(m); }
 function setBoost(v){ document.getElementById("vol-val").innerText=v+"%"; if(window.XboxBridge) XboxBridge.setVolumeBoost(parseInt(v)); }
