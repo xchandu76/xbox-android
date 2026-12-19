@@ -9,6 +9,11 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.*
 import android.widget.FrameLayout
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -196,6 +201,32 @@ class MainActivity : AppCompatActivity() {
                     showSystemUI()
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun startDownload(url: String, title: String) {
+            runOnUiThread {
+                try {
+                    val req = DownloadManager.Request(Uri.parse(url))
+                        .setTitle(title)
+                        .setDescription("Downloading via Xbox")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, title.replace(Regex("[^a-zA-Z0-9._-]"), "_") + ".mp4")
+                    val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                    dm.enqueue(req)
+                    Toast.makeText(this@MainActivity, "Download started: $title", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Download error: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openExternal(url: String) {
+            runOnUiThread {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                catch (e: Exception) { Toast.makeText(this@MainActivity, "Cannot open link", Toast.LENGTH_SHORT).show() }
             }
         }
 
