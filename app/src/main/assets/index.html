@@ -14,32 +14,36 @@ body{background:var(--bg);color:var(--txt);font-family:sans-serif;padding-bottom
 .hero{position:relative;margin:8px 12px 16px;border-radius:16px;overflow:hidden;height:210px;background:var(--card)}
 .hero img.bg{width:100%;height:100%;object-fit:cover;opacity:.85}
 .hero-grad{position:absolute;inset:0;background:linear-gradient(to top,#0F1115 8%,transparent 65%)}
-.hero-card{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(24,27,34,.9);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:10px}
+.hero-card{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(24,27,34,.92);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:10px}
 .hero-card img{width:42px;height:56px;border-radius:7px;object-fit:cover}
 .hero-info{flex:1;min-width:0}
 .hero-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .play-fab{width:38px;height:38px;border-radius:50%;background:var(--green);color:#000;display:flex;align-items:center;justify-content:center;font-weight:900}
-.sec-head{display:flex;justify-content:space-between;padding:6px 14px 10px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px}
+.sec-head span{color:var(--muted);font-size:12px}
 .row{display:flex;gap:10px;overflow-x:auto;padding:0 12px 16px;scrollbar-width:none}
 .card{width:112px;flex-shrink:0}
 .poster-wrap{position:relative;width:112px;height:162px;border-radius:10px;overflow:hidden;background:var(--card)}
 .poster-wrap img{width:100%;height:100%;object-fit:cover}
-.badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.75);color:#fff;font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px}
-.rate{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.75);color:#FFD54F;font-size:11px;font-weight:700;padding:2px 5px;border-radius:4px}
+.badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.78);color:var(--green);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+.rate{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.78);color:#FFD54F;font-size:11px;font-weight:700;padding:2px 5px;border-radius:4px}
+.rank{position:absolute;bottom:-6px;left:4px;font-size:44px;font-weight:900;color:rgba(255,255,255,.92);text-shadow:0 2px 8px #000;line-height:1}
 .card-title{font-size:12px;font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px}
 .grid .card{width:100%}.grid .poster-wrap{width:100%;height:155px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px}
 .chip{background:var(--card2);color:#fff;padding:6px 12px;border-radius:16px;font-size:12px;border:1px solid #2E3444}
 .chip.active{background:rgba(0,230,118,.15);color:var(--green);border-color:var(--green)}
+.list-card{display:flex;align-items:center;gap:12px;padding:12px;margin:8px 12px;background:var(--card);border-radius:12px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#EF4444;display:inline-block;margin-right:6px}
 .s-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #1C2029}
 .s-item img{width:54px;height:76px;border-radius:8px;object-fit:cover}
 .bnav{position:fixed;bottom:0;left:0;right:0;height:60px;background:#13161C;border-top:1px solid #202530;display:flex;z-index:80}
-.bnav button{flex:1;background:none;border:none;color:var(--muted);font-size:12px;font-weight:700}
+.bnav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;font-weight:700}
 .bnav button.active{color:var(--green)}
 #modal{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;flex-direction:column;overflow-y:auto}
-.player-wrap{width:100%;aspect-ratio:16/9;background:#000}.player-wrap iframe{width:100%;height:100%;border:none}
+.player-wrap{width:100%;aspect-ratio:16/9;background:#000}.player-wrap iframe,.player-wrap video{width:100%;height:100%;border:none}
 .p-controls{display:flex;gap:6px;padding:8px 10px;background:#151820;justify-content:space-between}
 .p-btn{background:#232836;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600}
 .p-btn.green{background:var(--green);color:#000}
@@ -51,66 +55,62 @@ body{background:var(--bg);color:var(--txt);font-family:sans-serif;padding-bottom
 <div id="page-home" class="page active">
   <div class="topbar">
     <div class="search-row"><div class="mini-logo">X</div><div class="search-box" onclick="openTab('search')"><input placeholder="Search Movies, Web Series..." readonly><button class="search-btn">Search</button></div></div>
-    <div class="cats" id="home-cats"><div class="cat active" onclick="filterHome('all',this)">Trending</div><div class="cat" onclick="filterHome('movie',this)">Movie</div><div class="cat" onclick="filterHome('tv',this)">Web Series</div><div class="cat" onclick="filterHome('hindi',this)">Bollywood</div></div>
+    <div class="cats" id="home-cats"><div class="cat active" onclick="filterHome('all',this)">Trending</div><div class="cat" onclick="filterHome('movie',this)">Movie</div><div class="cat" onclick="filterHome('tv',this)">Web Series</div><div class="cat" onclick="filterHome('hindi',this)">Bollywood</div><div class="cat" onclick="openTab('live')">Live TV</div><div class="cat" onclick="openTab('shorts')">Shorts</div></div>
   </div>
   <div id="hero-slot"></div>
   <div id="rows-slot" style="text-align:center;padding:40px;color:var(--muted)">Loading...</div>
 </div>
-<div id="page-filter" class="page"><div class="topbar"><h3>Filter</h3></div><div class="chips"><div class="chip active" onclick="loadFilter('all',this)">All</div><div class="chip" onclick="loadFilter('movie',this)">Movies</div><div class="chip" onclick="loadFilter('tv',this)">Web Series</div><div class="chip" onclick="loadFilter('hindi',this)">Bollywood</div></div><div class="grid" id="filter-grid"></div></div>
+<div id="page-live" class="page"><div class="topbar"><h3>Live TV Channels</h3></div><div id="live-list"></div></div>
+<div id="page-shorts" class="page"><div class="topbar"><h3>Short Stories</h3></div><div id="shorts-list"></div></div>
 <div id="page-search" class="page"><div class="topbar"><div class="search-row"><div class="search-box"><input id="s-in" placeholder="Search..." onkeydown="if(event.key==='Enter')doSearch()"><button class="search-btn" onclick="doSearch()">Search</button></div></div></div><div id="s-res"></div></div>
-<div id="page-saved" class="page"><div class="topbar"><h3>Saved</h3></div><div class="grid" id="saved-grid"></div></div>
-<div id="page-me" class="page"><div class="topbar"><h3>Xbox Pro</h3></div><div style="padding:16px;color:var(--green)">Ad-Blocker Active • Native Bridge ON</div></div>
+<div id="page-downloads" class="page"><div class="topbar"><h3>Downloads & Saved</h3></div><div class="sec-head"><h4>Saved Library</h4></div><div class="grid" id="saved-grid"></div></div>
+<div id="page-me" class="page"><div class="topbar"><h3>Xbox Pro</h3></div><div class="list-card"><div style="flex:1"><b>18+ Adult Content</b><div style="font-size:12px;color:var(--muted)">Show adult titles in catalog</div></div><button id="adult-btn" class="p-btn" onclick="toggleAdult()">OFF</button></div><div class="list-card"><div style="flex:1"><b>App Status</b><div style="font-size:12px;color:var(--green)">v2 Backend • Native Bridge • Ad-Block ON</div></div></div></div>
 <div id="modal">
   <div class="topbar" style="display:flex;gap:10px;align-items:center"><button class="p-btn" onclick="closeModal()">← Back</button><div id="m-title" style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button id="m-save" class="p-btn" onclick="toggleSave()">+ Save</button></div>
-  <div class="player-wrap"><iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe></div>
+  <div class="player-wrap" id="p-box"><iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe></div>
   <div class="p-controls"><button class="p-btn" onclick="toggleLand()">⛶ Rotate</button><button class="p-btn green" onclick="boostVol()">🔊 Boost</button><button class="p-btn" onclick="openExt()">↗ External</button><button class="p-btn green" onclick="dlCur()">⬇ Save</button></div>
   <div class="chips" id="srv-chips"></div>
   <div id="tv-box" style="display:none"><div class="sec-head"><h3>Episodes</h3><select id="s-sel" onchange="loadSeason(this.value)" style="background:#222;color:#fff;padding:4px 8px;border-radius:6px"></select></div><div class="ep-grid" id="ep-grid"></div></div>
   <div style="padding:12px"><div id="m-meta" style="color:var(--green);font-size:13px;margin-bottom:6px"></div><p id="m-ov" style="color:var(--muted);font-size:13px"></p></div>
 </div>
-<div class="bnav"><button id="nav-home" class="active" onclick="openTab('home')">Home</button><button id="nav-filter" onclick="openTab('filter')">Filter</button><button id="nav-search" onclick="openTab('search')">Search</button><button id="nav-saved" onclick="openTab('saved')">Saved</button><button id="nav-me" onclick="openTab('me')">Me</button></div>
+<div class="bnav"><button id="nav-home" class="active" onclick="openTab('home')">Home</button><button id="nav-live" onclick="openTab('live')">Live TV</button><button id="nav-search" onclick="openTab('search')">Search</button><button id="nav-downloads" onclick="openTab('downloads')">Downloads</button><button id="nav-me" onclick="openTab('me')">Me</button></div>
 <script>
 const API="https://xbox-backend.onrender.com";
-let homeData=null,cur=null,land=false,boosted=false;
+let homeData=null,cur=null,land=false,boosted=false,adultOn=localStorage.getItem("adult")==="true";
 const _cbs={};let _seq=0;
 window._apiCb=(id,ok,b64)=>{const c=_cbs[id];if(!c)return;delete _cbs[id];if(!ok)return c.rej(new Error(b64));const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c.res(JSON.parse(new TextDecoder("utf-8").decode(u)));};
-function apiGet(path){
-  const url=API+path;
-  if(window.XboxBridge&&XboxBridge.fetchAsync)return new Promise((res,rej)=>{const id="r"+(++_seq);_cbs[id]={res,rej};XboxBridge.fetchAsync(id,url);});
-  return fetch(url).then(r=>r.json());
-}
-function openTab(n){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".bnav button").forEach(b=>b.classList.remove("active"));document.getElementById("page-"+n).classList.add("active");document.getElementById("nav-"+n).classList.add("active");if(n==="filter")loadFilter("all");if(n==="saved")renderSaved();}
-function card(it){const e=encodeURIComponent(JSON.stringify(it));return `<div class="card" onclick="openItem('${e}')"><div class="poster-wrap"><img loading="lazy" src="${it.poster_url||''}"><div class="badge">${it.media_type==='tv'?'TV':'HD'}</div><div class="rate">★ ${it.rating||''}</div></div><div class="card-title">${it.title}</div></div>`;}
+function apiGet(path){const url=API+path;if(window.XboxBridge&&XboxBridge.fetchAsync)return new Promise((res,rej)=>{const id="r"+(++_seq);_cbs[id]={res,rej};XboxBridge.fetchAsync(id,url);});return fetch(url).then(r=>r.json());}
+function openTab(n){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".bnav button").forEach(b=>b.classList.remove("active"));document.getElementById("page-"+n).classList.add("active");const nb=document.getElementById("nav-"+n);if(nb)nb.classList.add("active");if(n==="downloads")renderSaved();if(n==="live")loadLive();if(n==="shorts")loadShorts();}
+function card(it,rk=0){const e=encodeURIComponent(JSON.stringify(it));return `<div class="card" onclick="openItem('${e}')"><div class="poster-wrap"><img loading="lazy" src="${it.poster_url||''}"><div class="badge">${it.media_type==='tv'?'TV':'HD'}</div><div class="rate">★ ${it.rating||''}</div>${rk?`<div class="rank">${rk}</div>`:''}</div><div class="card-title">${it.title}</div></div>`;}
 async function loadHome(){
-  document.getElementById("rows-slot").innerHTML="Connecting to Xbox Server...";
-  try{
-    const ch=localStorage.getItem("xbox_cache");if(ch){try{homeData=JSON.parse(ch);renderHome(homeData.rows||[]);}catch(e){}}homeData=await apiGet("/api/v1/home?adult=false");localStorage.setItem("xbox_cache",JSON.stringify(homeData));
-    renderHome(homeData.rows||[]);
-  }catch(e){
-    document.getElementById("rows-slot").innerHTML=`<div style="color:#ff5252">Error: ${e.message}<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;
-  }
+  document.getElementById("adult-btn").innerText=adultOn?"ON":"OFF";
+  const ch=localStorage.getItem("xbox_cache");if(ch){try{homeData=JSON.parse(ch);renderHome(homeData.rows||[]);}catch(e){}}
+  try{homeData=await apiGet(`/api/v1/home?adult=${adultOn}`);localStorage.setItem("xbox_cache",JSON.stringify(homeData));renderHome(homeData.rows||[]);}
+  catch(e){if(!homeData)document.getElementById("rows-slot").innerHTML=`<div style="color:#ff5252">Error: ${e.message}<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;}
 }
 function renderHome(rows){
   if(homeData&&homeData.hero&&homeData.hero.length){
     const h=homeData.hero[0],e=encodeURIComponent(JSON.stringify(h));
-    document.getElementById("hero-slot").innerHTML=`<div class="hero" onclick="openItem('${e}')"><img class="bg" src="${h.backdrop_url||h.poster_url}"><div class="hero-grad"></div><div class="hero-card"><img src="${h.poster_url}"><div class="hero-info"><div class="hero-title">${h.title}</div><div class="hero-sub">★ ${h.rating} • ${h.release_year}</div></div><div class="play-fab">▶</div></div></div>`;
+    document.getElementById("hero-slot").innerHTML=`<div class="hero" onclick="openItem('${e}')"><img class="bg" src="${h.backdrop_url||h.poster_url}"><div class="hero-grad"></div><div class="hero-card"><img src="${h.poster_url}"><div class="hero-info"><div class="hero-title">${h.title}</div><div class="hero-sub">★ ${h.rating} • ${h.release_year} • Multi-Quality</div></div><div class="play-fab">▶</div></div></div>`;
   }
-  document.getElementById("rows-slot").innerHTML=rows.map(r=>`<div class="sec-head"><h3>${r.title}</h3></div><div class="row">${r.items.map(card).join("")}</div>`).join("");
+  document.getElementById("rows-slot").innerHTML=rows.map((r,idx)=>`<div class="sec-head"><h3>${r.title}</h3><span>All &gt;</span></div><div class="row">${r.items.map((it,i)=>card(it,idx===0&&i<10?i+1:0)).join("")}</div>`).join("");
 }
 function filterHome(c,el){document.querySelectorAll("#home-cats .cat").forEach(x=>x.classList.remove("active"));el.classList.add("active");if(!homeData)return;if(c==="all")return renderHome(homeData.rows);renderHome(homeData.rows.filter(r=>c==="movie"?r.title.includes("Movie"):c==="tv"?r.title.includes("Series"):r.title.includes("Bollywood")));}
-function loadFilter(c,el){if(el){document.querySelectorAll("#page-filter .chip").forEach(x=>x.classList.remove("active"));el.classList.add("active");}if(!homeData)return;let a=[];homeData.rows.forEach(r=>{if(c==="all"||(c==="movie"&&r.title.includes("Movie"))||(c==="tv"&&r.title.includes("Series"))||(c==="hindi"&&r.title.includes("Bollywood")))a=a.concat(r.items);});document.getElementById("filter-grid").innerHTML=a.slice(0,30).map(card).join("");}
-async function doSearch(){const q=document.getElementById("s-in").value.trim();if(!q)return;document.getElementById("s-res").innerHTML="<div style='padding:20px;text-align:center'>Searching...</div>";const d=await apiGet("/api/v1/search?q="+encodeURIComponent(q));document.getElementById("s-res").innerHTML=(d.results||[]).map(it=>`<div class="s-item" onclick="openItem('${encodeURIComponent(JSON.stringify(it))}')"><img src="${it.poster_url}"><div><b>${it.title}</b><div style="font-size:12px;color:#9CA3AF">${it.media_type.toUpperCase()} • ★ ${it.rating}</div></div></div>`).join("");}
-async function openItem(enc){cur=JSON.parse(decodeURIComponent(enc));document.getElementById("modal").style.display="flex";document.getElementById("m-title").innerText=cur.title;document.getElementById("m-meta").innerText=`★ ${cur.rating} • ${cur.release_year}`;document.getElementById("m-ov").innerText=cur.overview||"";if(cur.media_type==="tv"){document.getElementById("tv-box").style.display="block";const d=await apiGet("/api/v1/details/tv/"+cur.tmdb_id);document.getElementById("s-sel").innerHTML=(d.seasons||[{season_number:1,name:"Season 1"}]).map(s=>`<option value="${s.season_number}">${s.name}</option>`).join("");loadSeason(1);}else{document.getElementById("tv-box").style.display="none";loadStreams("movie",cur.tmdb_id,1,1);}}
+async function loadLive(){const d=await apiGet("/api/v2/channels");document.getElementById("live-list").innerHTML=(d.channels||[]).map(c=>`<div class="list-card" onclick="playDirect('${c.name}','${c.url}')"><div style="flex:1"><div><span class="live-dot"></span><b>${c.name}</b></div><div style="font-size:12px;color:#9CA3AF">${c.category} • LIVE HLS</div></div><div class="play-fab">▶</div></div>`).join("");}
+async function loadShorts(){const d=await apiGet("/api/v2/shorts");document.getElementById("shorts-list").innerHTML=(d.shorts||[]).map(s=>`<div class="list-card" onclick="playDirect('${s.title}','${s.url}')"><div style="flex:1"><b>${s.title}</b><div style="font-size:12px;color:#9CA3AF">${s.duration} • ${s.quality} MP4</div></div><div class="play-fab">▶</div></div>`).join("");}
+function playDirect(title,url){cur={title,url};document.getElementById("modal").style.display="flex";document.getElementById("m-title").innerText=title;document.getElementById("tv-box").style.display="none";document.getElementById("srv-chips").innerHTML="";document.getElementById("m-meta").innerText="Direct Stream";document.getElementById("m-ov").innerText="";document.getElementById("p-box").innerHTML=`<video id="p-frame" src="${url}" controls autoplay playsinline></video>`;}
+async function doSearch(){const q=document.getElementById("s-in").value.trim();if(!q)return;document.getElementById("s-res").innerHTML="<div style='padding:20px;text-align:center'>Searching...</div>";const d=await apiGet(`/api/v1/search?q=${encodeURIComponent(q)}&adult=${adultOn}`);document.getElementById("s-res").innerHTML=(d.results||[]).map(it=>`<div class="s-item" onclick="openItem('${encodeURIComponent(JSON.stringify(it))}')"><img src="${it.poster_url}"><div><b>${it.title}</b><div style="font-size:12px;color:#9CA3AF">${it.media_type.toUpperCase()} • ★ ${it.rating}</div></div></div>`).join("");}
+async function openItem(enc){cur=JSON.parse(decodeURIComponent(enc));document.getElementById("p-box").innerHTML=`<iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;document.getElementById("modal").style.display="flex";document.getElementById("m-title").innerText=cur.title;document.getElementById("m-meta").innerText=`★ ${cur.rating} • ${cur.release_year}`;document.getElementById("m-ov").innerText=cur.overview||"";if(cur.media_type==="tv"){document.getElementById("tv-box").style.display="block";const d=await apiGet("/api/v1/details/tv/"+cur.tmdb_id);document.getElementById("s-sel").innerHTML=(d.seasons||[{season_number:1,name:"Season 1"}]).map(s=>`<option value="${s.season_number}">${s.name}</option>`).join("");loadSeason(1);}else{document.getElementById("tv-box").style.display="none";loadStreams("movie",cur.tmdb_id,1,1);}}
 async function loadSeason(sn){const d=await apiGet(`/api/v1/tv/${cur.tmdb_id}/season/${sn}`);document.getElementById("ep-grid").innerHTML=(d.episodes||[]).map((e,i)=>`<button class="ep-btn ${i===0?'active':''}" onclick="loadStreams('tv',${cur.tmdb_id},${sn},${e.episode_number})">${e.episode_number}</button>`).join("");loadStreams("tv",cur.tmdb_id,sn,1);}
 async function loadStreams(t,id,s,e){const d=await apiGet(`/api/v2/stream/${t}/${id}?season=${s}&episode=${e}`);const sv=d.servers||[];document.getElementById("srv-chips").innerHTML=sv.map((x,i)=>`<div class="chip ${i===0?'active':''}" onclick="document.getElementById('p-frame').src='${x.url}'">${x.name}</div>`).join("");if(sv.length)document.getElementById("p-frame").src=sv[0].url;}
-function closeModal(){document.getElementById("p-frame").src="about:blank";document.getElementById("modal").style.display="none";if(land)toggleLand();}
+function closeModal(){document.getElementById("p-box").innerHTML="";document.getElementById("modal").style.display="none";if(land)toggleLand();}
 function toggleLand(){land=!land;if(window.XboxBridge)XboxBridge.setLandscape(land);}
 function boostVol(){boosted=!boosted;if(window.XboxBridge){XboxBridge.setVolumeBoost(boosted?200:100);XboxBridge.toast(boosted?"200% Boost ON":"Normal Volume");}}
-function toggleSave(){let s=JSON.parse(localStorage.getItem("saved")||"[]");if(!s.some(x=>x.tmdb_id===cur.tmdb_id))s.unshift(cur);localStorage.setItem("saved",JSON.stringify(s));if(window.XboxBridge)XboxBridge.toast("Saved!");}
-function renderSaved(){let s=JSON.parse(localStorage.getItem("saved")||"[]");document.getElementById("saved-grid").innerHTML=s.map(card).join("")||"<div style='padding:20px'>Empty</div>";}
+function openExt(){const el=document.getElementById("p-frame");if(el&&el.src&&window.XboxBridge)XboxBridge.openExternal(el.src);}
+function dlCur(){const el=document.getElementById("p-frame");if(el&&el.src&&window.XboxBridge){if(el.src.includes(".mp4"))XboxBridge.startDownload(el.src,cur?cur.title:"Xbox_Video");else XboxBridge.openExternal(el.src);}}
+function toggleSave(){let s=JSON.parse(localStorage.getItem("saved")||"[]");if(cur&&cur.tmdb_id&&!s.some(x=>x.tmdb_id===cur.tmdb_id))s.unshift(cur);localStorage.setItem("saved",JSON.stringify(s));if(window.XboxBridge)XboxBridge.toast("Saved!");}
+function renderSaved(){let s=JSON.parse(localStorage.getItem("saved")||"[]");document.getElementById("saved-grid").innerHTML=s.map(x=>card(x)).join("")||"<div style='padding:20px;color:#9CA3AF'>No saved items yet</div>";}
+function toggleAdult(){adultOn=!adultOn;localStorage.setItem("adult",adultOn?"true":"false");loadHome();}
 window.handleAndroidBack=()=>{if(document.getElementById("modal").style.display==="flex"){closeModal();return"handled";}return"exit";};
-
-function openExt(){const u=document.getElementById("p-frame").src;if(u&&window.XboxBridge)XboxBridge.openExternal(u);}
-function dlCur(){const u=document.getElementById("p-frame").src;if(u&&window.XboxBridge){if(u.includes(".mp4"))XboxBridge.startDownload(u,cur?cur.title:"Xbox_Video");else XboxBridge.openExternal(u);}}
 loadHome();
 </script></body></html>
