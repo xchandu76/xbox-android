@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
 
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.parseColor("#0F1115"))
+        root.fitsSystemWindows = true
 
         webView = WebView(this)
         fullscreenContainer = FrameLayout(this).apply {
