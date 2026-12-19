@@ -20,6 +20,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.StatFs
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -263,6 +272,51 @@ class MainActivity : AppCompatActivity() {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 catch (e: Exception) { Toast.makeText(this@MainActivity, "Cannot open link", Toast.LENGTH_SHORT).show() }
             }
+        }
+
+        @JavascriptInterface
+        fun shareText(text: String) {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                startActivity(Intent.createChooser(i, "Share via"))
+            }
+        }
+
+        @JavascriptInterface
+        fun requestStoragePerm(): Boolean {
+            val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+            if (ContextCompat.checkSelfPermission(this@MainActivity, perm) == PackageManager.PERMISSION_GRANTED) return true
+            runOnUiThread { ActivityCompat.requestPermissions(this@MainActivity, arrayOf(perm), 101) }
+            return false
+        }
+
+        @JavascriptInterface
+        fun getLocalVideos(): String {
+            val res = JSONObject()
+            val arr = JSONArray()
+            try {
+                val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val stat = StatFs(dlDir.path)
+                val freeGb = (stat.availableBlocksLong * stat.blockSizeLong) / (1024.0 * 1024.0 * 1024.0)
+                res.put("free_gb", String.format("%.1f", freeGb))
+                dlDir.listFiles()?.sortedByDescending { it.lastModified() }?.forEach { f ->
+                    val n = f.name.lowercase()
+                    if (f.isFile && (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".webm"))) {
+                        val o = JSONObject()
+                        o.put("name", f.nameWithoutExtension)
+                        o.put("url", "file://" + f.absolutePath)
+                        o.put("size_mb", String.format("%.1f MB", f.length() / (1024.0 * 1024.0)))
+                        arr.put(o)
+                    }
+                }
+            } catch (e: Exception) {
+                res.put("error", e.message ?: "err")
+            }
+            res.put("files", arr)
+            return res.toString()
         }
 
         @JavascriptInterface
