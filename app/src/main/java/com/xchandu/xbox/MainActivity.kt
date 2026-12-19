@@ -12,7 +12,11 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import android.util.Base64
 import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -144,6 +148,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class XboxBridge {
+        @JavascriptInterface
+        fun fetchAsync(reqId: String, urlStr: String) {
+            thread {
+                try {
+                    val c = URL(urlStr).openConnection() as HttpURLConnection
+                    c.connectTimeout = 45000; c.readTimeout = 45000
+                    val s = if (c.responseCode in 200..299) c.inputStream else c.errorStream
+                    val b64 = Base64.encodeToString(s?.readBytes() ?: ByteArray(0), Base64.NO_WRAP)
+                    runOnUiThread { webView.evaluateJavascript("window._apiCb('$reqId',true,'$b64')", null) }
+                } catch (e: Exception) {
+                    val m = (e.message ?: "Net error").replace("'", "")
+                    runOnUiThread { webView.evaluateJavascript("window._apiCb('$reqId',false,'$m')", null) }
+                }
+            }
+        }
         @JavascriptInterface
         fun setVolumeBoost(percent: Int) {
             runOnUiThread {

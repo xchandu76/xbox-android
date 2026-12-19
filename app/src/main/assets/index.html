@@ -250,6 +250,10 @@ body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSys
 </div>
 
 <script>
+const _cbs={}; let _seq=0;
+window._apiCb=(id,ok,b64)=>{const c=_cbs[id];if(!c)return;delete _cbs[id];if(!ok)return c.rej(new Error(b64));const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const t=new TextDecoder("utf-8").decode(u);c.res({ok:true,json:async()=>JSON.parse(t),text:async()=>t});};
+window.fetch=(url)=>new Promise((res,rej)=>{const id="r"+(++_seq);_cbs[id]={res,rej};XboxBridge.fetchAsync(id,String(url));});
+
 window.onerror=function(m,u,l){document.getElementById("rows-slot").innerHTML="<div style=padding:20px;color:#ff5252>JS Error: "+m+" (Line "+l+")</div>";};
 const API = "https://xbox-backend.onrender.com";
 let homeData = null, currentItem = null, isLandscape = false, isLocked = false;
