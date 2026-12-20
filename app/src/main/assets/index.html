@@ -126,14 +126,16 @@ body.land-mode .player-wrap{position:fixed;inset:0;width:100vw;height:100vh;aspe
 #page-home .topbar{padding-top:36px!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:linear-gradient(to bottom,rgba(15,17,21,.72) 55%,transparent)!important}
 .hero-mb{height:385px!important}
 .hero-mb img.bg{transition:opacity .35s ease}
+
+:root{--bg:#000000;--card:#12141A;--card2:#1B1E26}
+body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
+.bnav{background:#090A0D!important;border-top:1px solid #181B22!important}
+.hero-mb .hero-grad{background:linear-gradient(to bottom,rgba(0,0,0,.5) 0%,transparent 35%,rgba(0,0,0,.78) 76%,#000000 100%)!important}
+#page-home .topbar{padding-top:36px!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:linear-gradient(to bottom,rgba(0,0,0,.68) 55%,transparent)!important}
 </style></head><body>
-<div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#0B0D11;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s">
-  <img src="xbox_banner.png" style="width:92%;max-width:420px;border-radius:14px;object-fit:contain" onerror="this.style.display='none';document.getElementById('sp-fb').style.display='flex'">
-  <div id="sp-fb" style="display:none;flex-direction:column;align-items:center;gap:14px">
-    <div style="width:96px;height:96px"><svg viewBox="0 0 64 64" width="96" height="96"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3.5"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg></div>
-    <div style="font-size:32px;font-weight:900;letter-spacing:1px">Xbox</div>
-    <div style="font-size:12px;letter-spacing:3px;color:#00E676;font-weight:700">MOVIES &amp; WEBSERIES</div>
-  </div>
+<div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
+  <img src="xbox_banner.png" style="width:100%;height:100%;object-fit:cover">
+</div>
 </div>
 </div>
 <div id="page-home" class="page active">
@@ -204,7 +206,7 @@ function apiGet(path){const url=API+path;if(window.XboxBridge&&XboxBridge.fetchA
 function openTab(n){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".bnav button").forEach(b=>b.classList.remove("active"));document.getElementById("page-"+n).classList.add("active");const nb=document.getElementById("nav-"+n);if(nb)nb.classList.add("active");if(n==="downloads")switchDlTab(1);if(n==="live")loadLive();if(n==="shorts")loadShorts();if(n==="me")renderMe();}
 function card(it,rk=0){const e=encodeURIComponent(JSON.stringify(it));const tag=it.media_type==='tv'?'TV':'HD';return `<div class="card" onclick="openItem('${e}')"><div class="poster-wrap"><img loading="lazy" src="${it.poster_url||''}"><div class="badge">${tag}</div><div class="rate">★ ${it.rating||''}</div>${rk?`<div class="rank">${rk}</div>`:''}</div><div class="card-title">${it.title}</div></div>`;}
 async function loadHome(){document.getElementById("adult-btn").innerText=adultOn?"ON":"OFF";document.getElementById("me-lang").innerText=prefLang;updateBadges();const ch=localStorage.getItem("xbox_cache");if(ch){try{homeData=JSON.parse(ch);renderHome(homeData.rows||[]);}catch(e){}}try{homeData=await apiGet(`/api/v1/home?adult=${adultOn}`);localStorage.setItem("xbox_cache",JSON.stringify(homeData));renderHome(homeData.rows||[]);}catch(e){if(!homeData)document.getElementById("rows-slot").innerHTML=`<div style="color:#9CA3AF">No internet connection<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;}}
-setTimeout(()=>{const sp=document.getElementById("xbox-splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),400);}},1400);
+setTimeout(()=>{const sp=document.getElementById("xbox-splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),400);}},2000);
 function switchSubRow(rowId,catTitle,btn){
   btn.parentElement.querySelectorAll(".sub-pill").forEach(b=>b.classList.remove("active"));
   btn.classList.add("active");
