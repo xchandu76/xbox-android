@@ -103,10 +103,36 @@ body.land-mode .player-wrap{position:fixed;inset:0;width:100vw;height:100vh;aspe
 .mb-toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#00E676;padding:8px 16px;border-radius:20px;font-weight:700;font-size:14px;display:none;z-index:30}
 .p-btn{background:#232836;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600}
 .p-btn.green{background:var(--green);color:#000}
+
+#page-home .topbar{position:fixed;top:0;left:0;right:0;z-index:60;background:linear-gradient(to bottom,rgba(15,17,21,.88) 40%,transparent);padding:10px 12px 6px}
+#page-home .search-box{background:rgba(255,255,255,.16);backdrop-filter:blur(8px)}
+#page-home .cats{padding:8px 4px 2px}
+#page-home .cat{color:rgba(255,255,255,.78);font-size:15px}
+#page-home .cat.active{color:#fff;font-weight:800;border-color:#00E676}
+.hero-mb{position:relative;width:100%;height:345px;overflow:hidden;background:#0F1115;margin-bottom:6px}
+.hero-mb img.bg{width:100%;height:100%;object-fit:cover}
+.hero-mb .hero-grad{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(15,17,21,.55) 0%,transparent 35%,rgba(15,17,21,.75) 75%,#0F1115 100%)}
+.hero-strip{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:10px;overflow-x:auto;padding:0 12px;scrollbar-width:none;z-index:5}
+.hero-slide{min-width:82%;background:rgba(24,27,34,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.hero-slide img{width:44px;height:60px;border-radius:7px;object-fit:cover}
+.sub-pills{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.sub-pill{background:transparent;color:#9CA3AF;border:none;padding:6px 13px;border-radius:16px;font-size:12px;font-weight:700;white-space:nowrap}
+.sub-pill.active{background:#262B36;color:#fff}
+#rows-slot{text-align:left!important;padding:0!important}
+.sec-head{padding:10px 14px 8px}
+.sec-head h3{font-size:17px;font-weight:800}
 </style></head><body>
+<div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#0B0D11;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s">
+  <img src="xbox_banner.png" style="width:92%;max-width:420px;border-radius:14px;object-fit:contain" onerror="this.style.display='none';document.getElementById('sp-fb').style.display='flex'">
+  <div id="sp-fb" style="display:none;flex-direction:column;align-items:center;gap:14px">
+    <div style="width:96px;height:96px"><svg viewBox="0 0 64 64" width="96" height="96"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg></div>
+    <div style="font-size:32px;font-weight:900;letter-spacing:1px">Xbox</div>
+    <div style="font-size:12px;letter-spacing:3px;color:#00E676;font-weight:700">MOVIES &amp; WEBSERIES</div>
+  </div>
+</div>
 <div id="page-home" class="page active">
   <div class="topbar">
-    <div class="search-row"><div class="mini-logo"><img src="xbox_logo.png" onerror="this.outerHTML='<b style=color:#00E676;font-size:19px>X</b>'"></div><div class="search-box" onclick="openTab('search')"><input placeholder="Search Movies, Web Series..." readonly><button class="search-btn">Search</button></div></div>
+    <div class="search-row"><div class="mini-logo"><img src="xbox_logo.png" onerror="this.outerHTML='<svg viewBox="0 0 64 64" width="32" height="32"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg>'"></div><div class="search-box" onclick="openTab('search')"><input placeholder="Search Movies, Web Series..." readonly><button class="search-btn">Search</button></div></div>
     <div class="cats" id="home-cats"><div class="cat active" onclick="filterHome('all',this)">Trending</div><div class="cat" onclick="filterHome('movie',this)">Movie</div><div class="cat" onclick="filterHome('tv',this)">Web Series</div><div class="cat" onclick="filterHome('hindi',this)">Bollywood</div><div class="cat" onclick="openTab('live')">Live TV</div><div class="cat" onclick="openTab('shorts')">Shorts</div></div>
   </div>
   <div id="hero-slot"></div>
@@ -172,7 +198,24 @@ function apiGet(path){const url=API+path;if(window.XboxBridge&&XboxBridge.fetchA
 function openTab(n){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".bnav button").forEach(b=>b.classList.remove("active"));document.getElementById("page-"+n).classList.add("active");const nb=document.getElementById("nav-"+n);if(nb)nb.classList.add("active");if(n==="downloads")switchDlTab(1);if(n==="live")loadLive();if(n==="shorts")loadShorts();if(n==="me")renderMe();}
 function card(it,rk=0){const e=encodeURIComponent(JSON.stringify(it));const tag=it.media_type==='tv'?'TV':'HD';return `<div class="card" onclick="openItem('${e}')"><div class="poster-wrap"><img loading="lazy" src="${it.poster_url||''}"><div class="badge">${tag}</div><div class="rate">★ ${it.rating||''}</div>${rk?`<div class="rank">${rk}</div>`:''}</div><div class="card-title">${it.title}</div></div>`;}
 async function loadHome(){document.getElementById("adult-btn").innerText=adultOn?"ON":"OFF";document.getElementById("me-lang").innerText=prefLang;updateBadges();const ch=localStorage.getItem("xbox_cache");if(ch){try{homeData=JSON.parse(ch);renderHome(homeData.rows||[]);}catch(e){}}try{homeData=await apiGet(`/api/v1/home?adult=${adultOn}`);localStorage.setItem("xbox_cache",JSON.stringify(homeData));renderHome(homeData.rows||[]);}catch(e){if(!homeData)document.getElementById("rows-slot").innerHTML=`<div style="color:#9CA3AF">No internet connection<br><br><button class="p-btn green" onclick="loadHome()">Retry</button></div>`;}}
-function renderHome(rows){if(homeData&&homeData.hero&&homeData.hero.length){const h=homeData.hero[0],e=encodeURIComponent(JSON.stringify(h));document.getElementById("hero-slot").innerHTML=`<div class="hero" onclick="openItem('${e}')"><img class="bg" src="${h.backdrop_url||h.poster_url}"><div class="hero-grad"></div><div class="hero-card"><img src="${h.poster_url}"><div class="hero-info"><div class="hero-title">${h.title}</div><div class="hero-sub">★ ${h.rating} • ${h.release_year} • HD</div></div><div class="play-fab">▶</div></div></div>`;}document.getElementById("rows-slot").innerHTML=rows.map((r,idx)=>`<div class="sec-head"><h3>${r.title}</h3><button onclick="openRank(${idx})">All &gt;</button></div><div class="row">${r.items.map((it,i)=>card(it,idx===0&&i<10?i+1:0)).join("")}</div>`).join("");}
+setTimeout(()=>{const sp=document.getElementById("xbox-splash");if(sp){sp.style.opacity="0";setTimeout(()=>sp.remove(),400);}},1400);
+function switchSubRow(rowId,catTitle,btn){
+  btn.parentElement.querySelectorAll(".sub-pill").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  if(!homeData||!homeData.rows)return;
+  const found=homeData.rows.find(r=>r.title.toLowerCase().includes(catTitle.toLowerCase()))||homeData.rows[0];
+  document.getElementById(rowId).innerHTML=(found.items||[]).map((it,i)=>card(it,rowId==="row-0"&&i<10?i+1:0)).join("");
+}
+function renderHome(rows){
+  if(homeData&&homeData.hero&&homeData.hero.length){
+    const h0=homeData.hero[0];
+    const slides=homeData.hero.map(h=>{const e=encodeURIComponent(JSON.stringify(h));return `<div class="hero-slide" onclick="openItem('${e}')"><img src="${h.poster_url}"><div class="hero-info"><div class="hero-title">${h.title}</div><div class="hero-sub">📺 | ★ ${h.rating} | ${h.release_year}</div></div><div class="play-fab">▶</div></div>`;}).join("");
+    document.getElementById("hero-slot").innerHTML=`<div class="hero-mb"><img class="bg" id="hero-bg" src="${h0.backdrop_url||h0.poster_url}"><div class="hero-grad"></div><div class="hero-strip">${slides}</div></div>`;
+  }
+  const mvPills=`<div class="sub-pills"><button class="sub-pill active" onclick="switchSubRow('row-0','Trending Movies',this)">Cinema</button><button class="sub-pill" onclick="switchSubRow('row-0','Popular',this)">TOP Movies</button><button class="sub-pill" onclick="switchSubRow('row-0','Bollywood',this)">Bollywood</button><button class="sub-pill" onclick="switchSubRow('row-0','South Indian',this)">South Indian</button><button class="sub-pill" onclick="switchSubRow('row-0','Hollywood',this)">Hollywood</button></div>`;
+  const tvPills=`<div class="sub-pills"><button class="sub-pill active" onclick="switchSubRow('row-1','Trending Web',this)">Top Series</button><button class="sub-pill" onclick="switchSubRow('row-1','Anime',this)">Anime</button><button class="sub-pill" onclick="switchSubRow('row-1','K-Drama',this)">K-Drama</button><button class="sub-pill" onclick="switchSubRow('row-1','Hindi Web',this)">Indian Drama</button><button class="sub-pill" onclick="switchSubRow('row-1','Crime',this)">Crime</button></div>`;
+  document.getElementById("rows-slot").innerHTML=rows.map((r,idx)=>`<div class="sec-head"><h3>${r.title}</h3><button onclick="openRank(${idx})">All &gt;</button></div>${idx===0?mvPills:idx===1?tvPills:''}<div class="row" id="row-${idx}">${r.items.map((it,i)=>card(it,idx===0&&i<10?i+1:0)).join("")}</div>`).join("");
+}
 function openRank(idx){if(!homeData||!homeData.rows[idx])return;const r=homeData.rows[idx];document.getElementById("rank-title").innerText=r.title;document.getElementById("rank-grid").innerHTML=(r.items||[]).map((it,i)=>card(it,i+1)).join("");document.getElementById("rank-modal").style.display="flex";}
 function closeRank(){document.getElementById("rank-modal").style.display="none";}
 function filterHome(c,el){document.querySelectorAll("#home-cats .cat").forEach(x=>x.classList.remove("active"));el.classList.add("active");if(!homeData)return;if(c==="all")return renderHome(homeData.rows);renderHome(homeData.rows.filter(r=>c==="movie"?r.title.includes("Movie"):c==="tv"?r.title.includes("Series"):r.title.includes("Bollywood")));}
