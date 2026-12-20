@@ -8,7 +8,6 @@ import android.view.WindowManager
 import android.media.audiofx.LoudnessEnhancer
 import android.os.Bundle
 import android.view.View
-import android.view.WindowManager
 import android.webkit.*
 import android.graphics.Typeface
 import android.os.Handler
