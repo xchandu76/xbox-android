@@ -121,18 +121,24 @@ body.land-mode .player-wrap{position:fixed;inset:0;width:100vw;height:100vh;aspe
 #rows-slot{text-align:left!important;padding:0!important}
 .sec-head{padding:10px 14px 8px}
 .sec-head h3{font-size:17px;font-weight:800}
+
+.topbar{padding-top:36px!important}
+#page-home .topbar{padding-top:36px!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:linear-gradient(to bottom,rgba(15,17,21,.72) 55%,transparent)!important}
+.hero-mb{height:385px!important}
+.hero-mb img.bg{transition:opacity .35s ease}
 </style></head><body>
 <div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#0B0D11;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s">
   <img src="xbox_banner.png" style="width:92%;max-width:420px;border-radius:14px;object-fit:contain" onerror="this.style.display='none';document.getElementById('sp-fb').style.display='flex'">
   <div id="sp-fb" style="display:none;flex-direction:column;align-items:center;gap:14px">
-    <div style="width:96px;height:96px"><svg viewBox="0 0 64 64" width="96" height="96"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg></div>
+    <div style="width:96px;height:96px"><svg viewBox="0 0 64 64" width="96" height="96"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3.5"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg></div>
     <div style="font-size:32px;font-weight:900;letter-spacing:1px">Xbox</div>
     <div style="font-size:12px;letter-spacing:3px;color:#00E676;font-weight:700">MOVIES &amp; WEBSERIES</div>
   </div>
 </div>
+</div>
 <div id="page-home" class="page active">
   <div class="topbar">
-    <div class="search-row"><div class="mini-logo"><img src="xbox_logo.png" onerror="this.outerHTML='<svg viewBox="0 0 64 64" width="32" height="32"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg>'"></div><div class="search-box" onclick="openTab('search')"><input placeholder="Search Movies, Web Series..." readonly><button class="search-btn">Search</button></div></div>
+    <div class="search-row"><div class="mini-logo"><img src="xbox_logo.png" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><svg style="display:none" viewBox="0 0 64 64" width="30" height="30"><path d="M10 8h14l10 16L44 8h10L38 32l16 24H44L34 40 24 56H10l16-24z" fill="#181B22" stroke="#00E676" stroke-width="3.5"/><polygon points="28,22 44,32 28,42" fill="#00E676"/></svg></div><div class="search-box" onclick="openTab('search')"><input placeholder="Search Movies, Web Series..." readonly><button class="search-btn">Search</button></div></div>
     <div class="cats" id="home-cats"><div class="cat active" onclick="filterHome('all',this)">Trending</div><div class="cat" onclick="filterHome('movie',this)">Movie</div><div class="cat" onclick="filterHome('tv',this)">Web Series</div><div class="cat" onclick="filterHome('hindi',this)">Bollywood</div><div class="cat" onclick="openTab('live')">Live TV</div><div class="cat" onclick="openTab('shorts')">Shorts</div></div>
   </div>
   <div id="hero-slot"></div>
@@ -231,7 +237,24 @@ function pickSeason(sn){curSeason=sn;document.getElementById("sea-btn").innerTex
 function addToHistory(it){if(!it||!it.tmdb_id)return;let h=JSON.parse(localStorage.getItem("watch_hist")||"[]").filter(x=>x.tmdb_id!==it.tmdb_id);h.unshift(it);localStorage.setItem("watch_hist",JSON.stringify(h.slice(0,15)));}
 function renderMe(){const s=JSON.parse(localStorage.getItem("saved")||"[]");document.getElementById("mylist-cnt").innerText=s.length+" >";const h=JSON.parse(localStorage.getItem("watch_hist")||"[]");document.getElementById("hist-row").innerHTML=h.map(x=>`<div class="hist-card" onclick="openItem('${encodeURIComponent(JSON.stringify(x))}')"><div class="hist-thumb"><img src="${x.backdrop_url||x.poster_url}"><div class="hist-bar"><div class="hist-fill"></div></div></div><div class="card-title">${x.title}</div></div>`).join("")||"<div style='padding:10px 14px;color:#9CA3AF;font-size:12px'>No watch history yet</div>";}
 function clearHistory(){localStorage.removeItem("watch_hist");renderMe();}
-function clearAppCache(){localStorage.removeItem("xbox_cache");if(window.XboxBridge)XboxBridge.toast("Cache Cleared!");loadHome();}
+function clearAppCache(){localStorage.removeItem("xbox_cache");if(window.XboxBridge)XboxBridge.toast("Cache Cleared!");
+let _hIdx=0,_hTimer=null;
+function startHeroSlider(){
+  clearInterval(_hTimer);
+  _hTimer=setInterval(()=>{
+    if(!homeData||!homeData.hero||homeData.hero.length<2)return;
+    const strip=document.querySelector(".hero-strip"),bg=document.getElementById("hero-bg");
+    if(!strip||!bg)return;
+    _hIdx=(_hIdx+1)%homeData.hero.length;
+    const h=homeData.hero[_hIdx];
+    bg.src=h.backdrop_url||h.poster_url;
+    const cardEl=strip.children[_hIdx];
+    if(cardEl)strip.scrollTo({left:cardEl.offsetLeft-12,behavior:"smooth"});
+  },3000);
+}
+loadHome();
+setTimeout(startHeroSlider,2500);
+}
 function shareApp(){if(window.XboxBridge&&XboxBridge.shareText)XboxBridge.shareText("Watch Movies & Web Series free on Xbox App!");}
 function updateBadges(){const s=JSON.parse(localStorage.getItem("saved")||"[]");const b=document.getElementById("dl-cnt");if(s.length){b.innerText=s.length;b.style.display="block";}else b.style.display="none";}
 async function openItem(enc){cur=JSON.parse(decodeURIComponent(enc));addToHistory(cur);document.getElementById("p-box").innerHTML=`<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;document.getElementById("modal").style.display="flex";document.getElementById("float-dl").style.display="flex";document.getElementById("res-box").style.display="block";document.getElementById("m-title").innerText=cur.title;document.getElementById("m-meta").innerHTML=`📺 | <b>★ ${cur.rating||8.0}</b> | ${cur.release_year||''} | ${cur.media_type==='tv'?'Web Series':'Movie'}`;document.getElementById("m-ov").innerText=cur.overview||"No description available.";document.getElementById("m-ov").style.display="none";document.getElementById("lang-btn").innerText=prefLang+" ⌄";renderForYou();renderComments();if(cur.media_type==="tv"){document.getElementById("sea-btn").style.display="flex";document.getElementById("ep-strip").style.display="flex";const d=await apiGet("/api/v1/details/tv/"+cur.tmdb_id);curSeasons=(d.seasons||[{season_number:1}]).filter(x=>x.season_number>0);if(!curSeasons.length)curSeasons=[{season_number:1}];document.getElementById("m-meta").innerHTML+=` | ${curSeasons.length} seasons`;pickSeason(curSeasons[0].season_number);}else{document.getElementById("sea-btn").style.display="none";document.getElementById("ep-strip").style.display="none";loadStreams("movie",cur.tmdb_id,1,1);}}
