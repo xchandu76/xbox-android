@@ -134,16 +134,9 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(XboxDownloader(this, webView), "XboxDL")
 
         webView.webViewClient = object : WebViewClient() {
+
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                request?.let {
-                    val u = it.url.toString()
-                    val ref = it.requestHeaders["Referer"] ?: ""
-                    val ua = it.requestHeaders["User-Agent"] ?: ""
-                    XboxDownloader.onIntercept(u, ref, ua)
-                }
-                return super.shouldInterceptRequest(view, request)
-            }
-            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                request?.let { XboxDownloader.onIntercept(it.url.toString(), it.requestHeaders[\"Referer\"] ?: \"\", it.requestHeaders[\"User-Agent\"] ?: \"\") }
                 val url = request?.url?.toString()?.lowercase() ?: return null
                 if (adHosts.any { url.contains(it) }) {
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("".toByteArray()))
