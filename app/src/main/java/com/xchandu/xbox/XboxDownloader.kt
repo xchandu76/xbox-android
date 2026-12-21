@@ -1,23 +1,33 @@
 package com.xchandu.xbox
 
 import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
 import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONArray
 import org.json.JSONObject
+import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.ByteBuffer
 import java.util.Collections
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.concurrent.thread
+import kotlin.math.ceil
 
 class XboxDownloader(private val ctx: Context, private val webView: WebView) {
 
@@ -34,14 +44,14 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         private val skipHosts = listOf(
             "themoviedb.org", "tmdb.org", "gstatic.com", "googleapis.com",
             "google-analytics", "doubleclick", "googletagmanager", "cloudflareinsights",
-            "fonts.google", "facebook.com", "eporner.com", "youtube.com"
+            "fonts.google", "facebook.com", "eporner.com", "youtube.com", "clarity.ms"
         )
         private val hardSkipExts = listOf(
             ".js", ".css", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf",
             ".vtt", ".srt", ".wasm", ".map", ".ts", ".m4s"
         )
         private val imgExts = listOf(".png", ".jpg", ".jpeg", ".webp", ".gif")
-        private val mediaHints = listOf("proxy", "m3u8", "hls", "stream", "playlist", "master", "vod", "vid", "storm", "cdn", "pl-", "manifest")
+        private val mediaHints = listOf("proxy", "m3u8", "hls", "mpd", "dash", "stream", "playlist", "master", "vod", "vid", "sacdn", "cdn", "manifest")
 
         fun onIntercept(url: String, referer: String, ua: String) = onIntercept(url, referer, "", ua)
 
@@ -64,11 +74,17 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
             val hdrs = headers?.toMap() ?: emptyMap()
 
             val isHlsUrl = path.endsWith(".m3u8") || low.contains(".m3u8?") || low.contains("/m3u8") || low.contains("m3u8-proxy")
+            val isDashUrl = path.endsWith(".mpd") || low.contains(".mpd?")
             val isMp4Url = path.endsWith(".mp4") || low.contains(".mp4?") || path.endsWith(".mkv") || path.endsWith(".webm")
 
-            if (isHlsUrl || isMp4Url) {
+            if (isHlsUrl || isDashUrl || isMp4Url) {
                 val ck = getCookieSafe(url)
-                addStream(url, hdrs, ck, if (isHlsUrl) "HLS Stream" else "MP4 Video")
+                val lbl = when {
+                    isDashUrl -> "DASH Stream (MPD)"
+                    isHlsUrl -> "HLS Stream"
+                    else -> "MP4 Video"
+                }
+                addStream(url, hdrs, ck, lbl)
                 return
             }
 
@@ -114,7 +130,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
 
                 val rawIn: InputStream = conn.inputStream
                 val inp: InputStream = if (conn.contentEncoding?.equals("gzip", true) == true) GZIPInputStream(rawIn) else rawIn
-                val maxRead = if (ct.contains("json")) 12288 else 1536
+                val maxRead = if (ct.contains("json")) 12288 else 2048
                 val buf = ByteArray(maxRead)
                 var totalRead = 0
                 while (totalRead < maxRead) {
@@ -125,11 +141,15 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 try { inp.close() } catch (_: Exception) {}
 
                 val head = if (totalRead > 0) String(buf, 0, totalRead, Charsets.UTF_8) else ""
+                val isDash = ct.contains("dash+xml") || head.contains("<MPD")
                 val isM3u8 = head.contains("#EXTM3U") || head.contains("#EXT-X-") || head.contains("#EXTINF") || ct.contains("mpegurl")
                 val isMp4 = (ct.startsWith("video/") && !ct.contains("mp2t")) ||
                     (totalRead >= 8 && buf[4] == 102.toByte() && buf[5] == 116.toByte() && buf[6] == 121.toByte() && buf[7] == 112.toByte())
 
-                if (isM3u8) {
+                if (isDash) {
+                    addStream(urlStr, hdrs, ck, "DASH Video (MPD)")
+                    logDebug(urlStr, "OK DASH")
+                } else if (isM3u8) {
                     val lbl = if (head.contains("#EXT-X-STREAM-INF")) "HLS Master (HD)" else "HLS Stream"
                     addStream(urlStr, hdrs, ck, lbl)
                     logDebug(urlStr, "OK $lbl")
@@ -142,7 +162,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                     for (h in hits) {
                         val u = h.value
                         val ul = u.lowercase()
-                        if (ul.contains("m3u8") || ul.contains("playlist") || ul.contains("master") || ul.contains("proxy") || ul.contains(".mp4")) {
+                        if (ul.contains("m3u8") || ul.contains(".mpd") || ul.contains("dash") || ul.contains("playlist") || ul.contains("master") || ul.contains(".mp4")) {
                             if (checked.add(u)) probePool.execute { probeUrl(u, hdrs) }
                         }
                     }
@@ -166,7 +186,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
             val obj = JSONObject().apply {
                 put("url", url); put("type", type); put("host", host); put("headers", hJson)
             }
-            if (type.contains("Master")) streams.add(0, obj) else streams.add(obj)
+            if (type.contains("Master") || type.contains("DASH")) streams.add(0, obj) else streams.add(obj)
             while (streams.size > 10) streams.removeAt(streams.size - 1)
             activeWebView?.post {
                 activeWebView?.evaluateJavascript("window._onStreamDetected && window._onStreamDetected(${streams.size});", null)
@@ -206,14 +226,15 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 val ct = (conn.contentType ?: "").lowercase()
                 val rawIn = conn.inputStream
                 val inp = if (conn.contentEncoding?.equals("gzip", true) == true) GZIPInputStream(rawIn) else rawIn
-                val isText = url.lowercase().contains(".m3u8") || ct.contains("mpegurl") || ct.contains("text/") || ct.contains("octet-stream")
-                if (isText) {
+                val isManifest = url.lowercase().contains(".m3u8") || url.lowercase().contains(".mpd") ||
+                    ct.contains("mpegurl") || ct.contains("dash+xml") || ct.contains("xml") || ct.contains("text/")
+                if (isManifest) {
                     val txt = inp.bufferedReader().use { it.readText() }
                     conn.disconnect()
-                    if (txt.contains("#EXTM3U") || txt.contains("#EXTINF")) {
-                        downloadHls(id, url, txt, title, safe, hdrs)
-                    } else {
-                        downloadMp4(id, url, title, safe, hdrs)
+                    when {
+                        txt.contains("<MPD") -> downloadDash(id, url, txt, title, safe, hdrs)
+                        txt.contains("#EXTM3U") || txt.contains("#EXTINF") -> downloadHls(id, url, txt, title, safe, hdrs)
+                        else -> downloadMp4(id, url, title, safe, hdrs)
                     }
                 } else {
                     inp.close(); conn.disconnect()
@@ -274,15 +295,266 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         sendProgress(id, title, 100, "Done")
     }
 
+    private fun downloadDash(id: String, mpdUrl: String, mpdXml: String, title: String, safe: String, hdrs: Map<String, String>) {
+        val cleanXml = mpdXml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(ByteArrayInputStream(cleanXml.toByteArray(Charsets.UTF_8)))
+        val mpdEl = doc.documentElement
+        val mpdDurSec = parseIsoDurationSec(mpdEl.getAttribute("mediaPresentationDuration"))
+
+        val videoUrls = extractDashTrack(mpdEl, mpdUrl, mpdDurSec, "video")
+        val audioUrls = extractDashTrack(mpdEl, mpdUrl, mpdDurSec, "audio")
+        if (videoUrls.isEmpty()) throw Exception("No DASH video track found")
+
+        val tmpDir = File(ctx.cacheDir, "dash_${System.currentTimeMillis()}")
+        tmpDir.mkdirs()
+        val vFile = File(tmpDir, "v.mp4")
+        val aFile = File(tmpDir, "a.mp4")
+        val totalSegs = videoUrls.size + audioUrls.size
+        var doneSegs = 0
+
+        try {
+            downloadSegList(videoUrls, vFile, hdrs) {
+                doneSegs++
+                val pct = ((doneSegs * 92) / totalSegs.coerceAtLeast(1)).coerceIn(1, 92)
+                sendProgress(id, title, pct, "Video $pct% ($doneSegs/$totalSegs)")
+            }
+            val hasAudio = audioUrls.isNotEmpty()
+            if (hasAudio) {
+                downloadSegList(audioUrls, aFile, hdrs) {
+                    doneSegs++
+                    val pct = ((doneSegs * 94) / totalSegs.coerceAtLeast(1)).coerceIn(1, 94)
+                    sendProgress(id, title, pct, "Audio $pct% ($doneSegs/$totalSegs)")
+                }
+            }
+
+            val outDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
+            if (!outDir.exists()) outDir.mkdirs()
+            val outFile = File(outDir, "$safe.mp4")
+
+            if (hasAudio && aFile.length() > 0) {
+                sendProgress(id, title, 96, "Merging Video + Audio...")
+                try {
+                    muxVideoAndAudio(vFile, aFile, outFile)
+                } catch (_: Exception) {
+                    vFile.copyTo(outFile, overwrite = true)
+                }
+            } else {
+                vFile.copyTo(outFile, overwrite = true)
+            }
+
+            saveMeta(title, "file://${outFile.absolutePath}", "${outFile.length() / 1048576} MB • MP4 HD")
+            sendProgress(id, title, 100, "Done")
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+
+    private fun downloadSegList(urls: List<String>, outFile: File, hdrs: Map<String, String>, onSegDone: () -> Unit) {
+        FileOutputStream(outFile).use { fos ->
+            val buf = ByteArray(16384)
+            for (i in urls.indices) {
+                var ok = false
+                for (attempt in 1..2) {
+                    var c: HttpURLConnection? = null
+                    try {
+                        c = openConn(urls[i], hdrs)
+                        val code = c.responseCode
+                        if ((code == 404 || code == 410) && i >= 5) return
+                        if (code !in 200..299) throw Exception("HTTP $code")
+                        c.inputStream.use { inp ->
+                            while (true) {
+                                val n = inp.read(buf); if (n <= 0) break
+                                fos.write(buf, 0, n)
+                            }
+                        }
+                        ok = true; break
+                    } catch (e: Exception) {
+                        if (attempt == 2) throw Exception("Seg $i: ${e.message?.take(24)}")
+                    } finally {
+                        c?.disconnect()
+                    }
+                }
+                if (ok) onSegDone()
+            }
+        }
+    }
+
+    private fun muxVideoAndAudio(videoFile: File, audioFile: File, outFile: File) {
+        val muxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val vEx = MediaExtractor()
+        val aEx = MediaExtractor()
+        try {
+            vEx.setDataSource(videoFile.absolutePath)
+            aEx.setDataSource(audioFile.absolutePath)
+            var vIn = -1
+            for (i in 0 until vEx.trackCount) {
+                if ((vEx.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: "").startsWith("video/")) { vIn = i; break }
+            }
+            var aIn = -1
+            for (i in 0 until aEx.trackCount) {
+                if ((aEx.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: "").startsWith("audio/")) { aIn = i; break }
+            }
+            if (vIn < 0) throw Exception("No video track")
+            vEx.selectTrack(vIn)
+            val vOut = muxer.addTrack(vEx.getTrackFormat(vIn))
+            val aOut = if (aIn >= 0) { aEx.selectTrack(aIn); muxer.addTrack(aEx.getTrackFormat(aIn)) } else -1
+            muxer.start()
+
+            val buf = ByteBuffer.allocate(2 * 1024 * 1024)
+            val info = MediaCodec.BufferInfo()
+            fun copy(ex: MediaExtractor, outTrack: Int) {
+                while (true) {
+                    info.offset = 0
+                    info.size = ex.readSampleData(buf, 0)
+                    if (info.size < 0) break
+                    info.presentationTimeUs = maxOf(0L, ex.sampleTime)
+                    info.flags = if ((ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                    muxer.writeSampleData(outTrack, buf, info)
+                    ex.advance()
+                }
+            }
+            copy(vEx, vOut)
+            if (aOut >= 0) copy(aEx, aOut)
+            muxer.stop()
+        } finally {
+            try { vEx.release() } catch (_: Exception) {}
+            try { aEx.release() } catch (_: Exception) {}
+            try { muxer.release() } catch (_: Exception) {}
+        }
+    }
+
+    private fun directChild(el: Element, tag: String): Element? {
+        val cn = el.childNodes
+        for (i in 0 until cn.length) {
+            val n = cn.item(i)
+            if (n is Element && n.tagName.equals(tag, true)) return n
+        }
+        return null
+    }
+
+    private fun resolveBase(parentUrl: String, el: Element): String {
+        val b = directChild(el, "BaseURL")?.textContent?.trim() ?: ""
+        return if (b.isEmpty()) parentUrl else resolveUrl(parentUrl, b)
+    }
+
+    private fun resolveUrl(base: String, rel: String): String =
+        if (rel.startsWith("http://") || rel.startsWith("https://")) rel else URL(URL(base), rel).toString()
+
+    private fun parseIsoDurationSec(iso: String): Double {
+        if (iso.isBlank()) return 0.0
+        val m = Regex("""PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?""").find(iso) ?: return 0.0
+        val h = m.groupValues[1].toDoubleOrNull() ?: 0.0
+        val mn = m.groupValues[2].toDoubleOrNull() ?: 0.0
+        val sc = m.groupValues[3].toDoubleOrNull() ?: 0.0
+        return h * 3600.0 + mn * 60.0 + sc
+    }
+
+    private fun substTemplate(tmpl: String, repId: String, bw: String, num: Long, time: Long): String {
+        var r = tmpl.replace("\$RepresentationID\$", repId).replace("\$Bandwidth\$", bw)
+        r = Regex("""\$Number%([^$]+)\$""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", num) }
+        r = Regex("""\$Time%([^$]+)\$""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", time) }
+        return r.replace("\$Number\$", num.toString()).replace("\$Time\$", time.toString()).replace("\$\$", "\$")
+    }
+
+    private fun extractDashTrack(mpdEl: Element, mpdUrl: String, mpdDurSec: Double, wantType: String): List<String> {
+        val mpdBase = resolveBase(mpdUrl, mpdEl)
+        val periods = mpdEl.getElementsByTagName("Period")
+        val periodEl = if (periods.length > 0) periods.item(0) as Element else mpdEl
+        val periodBase = if (periodEl !== mpdEl) resolveBase(mpdBase, periodEl) else mpdBase
+        val durSec = parseIsoDurationSec(periodEl.getAttribute("duration")).takeIf { it > 0 } ?: mpdDurSec
+
+        var bestAs: Element? = null
+        var bestRep: Element? = null
+        var bestBw = -1L
+
+        val asList = periodEl.getElementsByTagName("AdaptationSet")
+        for (i in 0 until asList.length) {
+            val asEl = asList.item(i) as Element
+            val asMime = asEl.getAttribute("mimeType").lowercase()
+            val asType = asEl.getAttribute("contentType").lowercase()
+            val reps = asEl.getElementsByTagName("Representation")
+            for (j in 0 until reps.length) {
+                val repEl = reps.item(j) as Element
+                val rMime = repEl.getAttribute("mimeType").lowercase()
+                val matches = asType == wantType || asMime.startsWith("$wantType/") || rMime.startsWith("$wantType/")
+                if (!matches) continue
+                val bw = repEl.getAttribute("bandwidth").toLongOrNull() ?: 0L
+                if (bestRep == null || bw > bestBw) {
+                    bestBw = bw; bestAs = asEl; bestRep = repEl
+                }
+            }
+        }
+        val asEl = bestAs ?: return emptyList()
+        val repEl = bestRep ?: return emptyList()
+        val effBase = resolveBase(resolveBase(periodBase, asEl), repEl)
+        val out = ArrayList<String>()
+
+        val segList = directChild(repEl, "SegmentList") ?: directChild(asEl, "SegmentList")
+        if (segList != null) {
+            val initSrc = directChild(segList, "Initialization")?.getAttribute("sourceURL") ?: ""
+            if (initSrc.isNotEmpty()) out.add(resolveUrl(effBase, initSrc))
+            val segNodes = segList.getElementsByTagName("SegmentURL")
+            for (k in 0 until segNodes.length) {
+                val media = (segNodes.item(k) as Element).getAttribute("media")
+                if (media.isNotEmpty()) out.add(resolveUrl(effBase, media))
+            }
+            return out
+        }
+
+        val repTmpl = directChild(repEl, "SegmentTemplate")
+        val asTmpl = directChild(asEl, "SegmentTemplate")
+        if (repTmpl != null || asTmpl != null) {
+            fun attr(k: String) = (repTmpl?.getAttribute(k)?.takeIf { it.isNotEmpty() } ?: asTmpl?.getAttribute(k) ?: "")
+            val repId = repEl.getAttribute("id")
+            val bwStr = repEl.getAttribute("bandwidth")
+            val initTmpl = attr("initialization").ifEmpty {
+                directChild(repTmpl ?: asTmpl!!, "Initialization")?.getAttribute("sourceURL") ?: ""
+            }
+            val mediaTmpl = attr("media")
+            val startNum = attr("startNumber").toLongOrNull() ?: 1L
+            val timescale = attr("timescale").toLongOrNull() ?: 1L
+            val segDur = attr("duration").toLongOrNull() ?: 0L
+
+            if (initTmpl.isNotEmpty()) out.add(resolveUrl(effBase, substTemplate(initTmpl, repId, bwStr, startNum, 0L)))
+            val tl = (repTmpl?.let { directChild(it, "SegmentTimeline") }) ?: (asTmpl?.let { directChild(it, "SegmentTimeline") })
+            if (tl != null && mediaTmpl.isNotEmpty()) {
+                val sNodes = tl.getElementsByTagName("S")
+                var curTime = 0L; var curNum = startNum
+                for (k in 0 until sNodes.length) {
+                    val sEl = sNodes.item(k) as Element
+                    sEl.getAttribute("t").toLongOrNull()?.let { curTime = it }
+                    val d = sEl.getAttribute("d").toLongOrNull() ?: continue
+                    val rAttr = sEl.getAttribute("r").toIntOrNull() ?: 0
+                    val repeats = if (rAttr < 0 && durSec > 0 && d > 0) {
+                        ((durSec * timescale - curTime) / d).toInt().coerceIn(0, 4000)
+                    } else rAttr.coerceAtLeast(0)
+                    for (step in 0..repeats) {
+                        out.add(resolveUrl(effBase, substTemplate(mediaTmpl, repId, bwStr, curNum, curTime)))
+                        curNum++; curTime += d
+                    }
+                }
+                return out
+            }
+            if (segDur > 0 && mediaTmpl.isNotEmpty()) {
+                val segSec = segDur.toDouble() / timescale.coerceAtLeast(1L).toDouble()
+                val count = if (durSec > 0 && segSec > 0) ceil(durSec / segSec).toInt().coerceIn(1, 5000) else 600
+                for (i in 0 until count) {
+                    out.add(resolveUrl(effBase, substTemplate(mediaTmpl, repId, bwStr, startNum + i, i * segDur)))
+                }
+                return out
+            }
+        }
+
+        if (effBase != mpdUrl) out.add(effBase)
+        return out
+    }
+
     private fun downloadHls(id: String, u: String, firstTxt: String, title: String, safe: String, hdrs: Map<String, String>) {
-        var playUrl = u
-        var txt = firstTxt
+        var playUrl = u; var txt = firstTxt
         if (txt.contains("#EXT-X-STREAM-INF")) {
             val l = txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-            if (l.isNotEmpty()) {
-                playUrl = URL(URL(playUrl), l.last()).toString()
-                txt = readTextConn(playUrl, hdrs)
-            }
+            if (l.isNotEmpty()) { playUrl = URL(URL(playUrl), l.last()).toString(); txt = readTextConn(playUrl, hdrs) }
         }
         val base = URL(playUrl)
         val segs = txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -305,12 +577,11 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
             } else if (ln.startsWith("#")) {
                 local.append(ln).append("\n")
             } else {
-                val segUrl = URL(base, ln).toString()
                 val sf = File(dir, "s_$idx.ts")
                 var ok = false
                 for (attempt in 1..2) {
                     try {
-                        openConn(segUrl, hdrs).inputStream.use { i -> FileOutputStream(sf).use { o -> i.copyTo(o) } }
+                        openConn(URL(base, ln).toString(), hdrs).inputStream.use { i -> FileOutputStream(sf).use { o -> i.copyTo(o) } }
                         ok = true; break
                     } catch (_: Exception) { if (attempt == 2) throw Exception("Segment $idx failed") }
                 }
