@@ -452,8 +452,8 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
 
     private fun substTemplate(tmpl: String, repId: String, bw: String, num: Long, time: Long): String {
         var r = tmpl.replace("\$RepresentationID\$", repId).replace("\$Bandwidth\$", bw)
-        r = Regex("""\$Number%([^$]+)\$""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", num) }
-        r = Regex("""\$Time%([^$]+)\$""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", time) }
+        r = Regex("""\x24Number%([^\x24]+)\x24""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", num) }
+        r = Regex("""\x24Time%([^\x24]+)\x24""").replace(r) { String.format(Locale.US, "%${it.groupValues[1]}", time) }
         return r.replace("\$Number\$", num.toString()).replace("\$Time\$", time.toString()).replace("\$\$", "\$")
     }
 
