@@ -154,7 +154,7 @@ body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
 <div id="page-live" class="page"><div class="topbar"><h3>Live TV Channels</h3></div><div id="live-list"></div></div>
 <div id="page-shorts" class="page"><div class="topbar"><h3>Short Stories</h3></div><div id="shorts-list"></div></div>
 <div id="page-search" class="page"><div class="topbar"><div class="search-row"><div class="search-box"><input id="s-in" placeholder="Search Money Heist, Breaking Bad..." onkeydown="if(event.key==='Enter')doSearch()"><button class="search-btn" onclick="doSearch()">Search</button></div></div></div><div id="s-res"></div></div>
-<div id="page-downloads" class="page"><div class="topbar" style="display:flex;justify-content:space-between;align-items:center"><h3>Downloads</h3><span id="dl-free" style="font-size:12px;color:var(--green)">Offline Ready</span></div><div class="chips"><div class="chip active" id="dl-t1" onclick="switchDlTab(1)">Local Files (Offline)</div><div class="chip" id="dl-t2" onclick="switchDlTab(2)">Saved Library</div><div class="chip" onclick="loadLocalFiles()">↻ Refresh</div></div><div id="local-list"></div><div class="grid" id="saved-grid" style="display:none"></div></div>
+<div id="page-downloads" class="page"><div class="topbar" style="display:flex;justify-content:space-between;align-items:center"><h3>Downloads</h3><span id="dl-free" style="font-size:12px;color:var(--green)">Offline Ready</span></div><div class="chips"><div class="chip active" id="dl-t1" onclick="switchDlTab(1)">Local Files (Offline)</div><div class="chip" id="dl-t2" onclick="switchDlTab(2)">Saved Library</div><div class="chip" onclick="loadLocalFiles()">↻ Refresh</div></div><div id="active-dls"></div><div id="local-list"></div><div class="grid" id="saved-grid" style="display:none"></div></div>
 <div id="page-me" class="page">
   <div class="topbar" style="display:flex;align-items:center;justify-content:space-between"><div><h3>Xbox Pro</h3><div style="font-size:11px;color:var(--muted)">ID: XBOX-2026-PRO • Free VIP</div></div><button class="p-btn green" onclick="shareApp()">Share App</button></div>
   <div class="sec-head"><h4>Watch History</h4><button onclick="clearHistory()">Clear</button></div>
@@ -259,12 +259,60 @@ function startHeroSlider(){
     if(cardEl)strip.scrollTo({left:cardEl.offsetLeft-12,behavior:"smooth"});
   },3000);
 }
+
+const _dlMap={};
+window._dlProgress=(id,title,pct,status)=>{
+  _dlMap[id]={title,pct,status};
+  const box=document.getElementById("active-dls");
+  if(box){
+    box.innerHTML=Object.values(_dlMap).map(d=>`<div class="list-card" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${d.title}</b><span style="color:#00E676">${d.status}</span></div><div style="height:5px;background:#222631;border-radius:4px;overflow:hidden"><div style="height:100%;width:${d.pct}%;background:#00E676;transition:width .2s"></div></div></div>`).join("");
+  }
+  if(status==="Done"){if(window.XboxBridge)XboxBridge.toast("Download Complete: "+title);loadLocalFiles();}
+};
+function startSmartDl(idx){
+  if(!window.XboxDL)return;
+  const arr=JSON.parse(XboxDL.getDetectedStreams()||"[]");
+  const st=arr[idx];if(!st)return;
+  let nm=cur?cur.title:"Xbox_Video";
+  if(cur&&cur.media_type==="tv")nm+=` S${curSeason}E${curEp}`;
+  XboxDL.startDownload(st.url,nm,st.referer||"",st.ua||"");
+  closeSheet();
+  if(window.XboxBridge)XboxBridge.toast("Downloading started! Check Downloads tab.");
+}
+function dlCur(){
+  const el=document.getElementById("p-frame");
+  if(el&&el.src&&el.src.includes(".mp4")&&window.XboxDL){
+    XboxDL.startDownload(el.src,cur?cur.title:"Xbox_Video","","");
+    if(window.XboxBridge)XboxBridge.toast("Downloading MP4...");
+    return;
+  }
+  if(!window.XboxDL){if(window.XboxBridge)XboxBridge.toast("Install Build #19 for Smart Downloader");return;}
+  const arr=JSON.parse(XboxDL.getDetectedStreams()||"[]");
+  if(!arr.length){
+    openSheet("Download Video",`<div style="text-align:center;padding:16px;color:#9CA3AF;font-size:13px;line-height:1.5">Pehle video ko 2-3 second <b>Play</b> karein taaki HD download link detect ho sake.<br><br><button class="sheet-opt active" onclick="dlCur()">↻ Refresh Detected Links</button></div>`);
+    return;
+  }
+  const html=arr.map((st,i)=>`<button class="sheet-opt ${i===0?'active':''}" onclick="startSmartDl(${i})">⬇ Download HD Stream ${i+1} (${st.type})</button>`).join("")+`<button class="sheet-opt" onclick="dlCur()">↻ Refresh Links</button>`;
+  openSheet("Select Download Stream",html);
+}
+const _oldLoadLocal=loadLocalFiles;
+loadLocalFiles=function(){
+  _oldLoadLocal();
+  if(!window.XboxDL)return;
+  const off=JSON.parse(XboxDL.getOfflineList()||"[]");
+  if(!off.length)return;
+  const box=document.getElementById("local-list");
+  const offHtml=off.map(f=>`<div class="list-card" onclick="playDirect('${f.name.replace(/'/g,"")}','${f.url}')"><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.name}</div><div style="font-size:12px;color:#00E676;margin-top:3px">${f.size_mb}</div></div><div class="play-fab">▶</div></div>`).join("");
+  if(box.innerHTML.includes("No MP4/MKV"))box.innerHTML=offHtml;
+  else box.innerHTML=offHtml+box.innerHTML;
+};
+
 loadHome();
 setTimeout(startHeroSlider,2500);
 }
 function shareApp(){if(window.XboxBridge&&XboxBridge.shareText)XboxBridge.shareText("Watch Movies & Web Series free on Xbox App!");}
 function updateBadges(){const s=JSON.parse(localStorage.getItem("saved")||"[]");const b=document.getElementById("dl-cnt");if(s.length){b.innerText=s.length;b.style.display="block";}else b.style.display="none";}
-async function openItem(enc){cur=JSON.parse(decodeURIComponent(enc));addToHistory(cur);document.getElementById("p-box").innerHTML=`<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;document.getElementById("modal").style.display="flex";document.getElementById("float-dl").style.display="flex";document.getElementById("res-box").style.display="block";document.getElementById("m-title").innerText=cur.title;document.getElementById("m-meta").innerHTML=`📺 | <b>★ ${cur.rating||8.0}</b> | ${cur.release_year||''} | ${cur.media_type==='tv'?'Web Series':'Movie'}`;document.getElementById("m-ov").innerText=cur.overview||"No description available.";document.getElementById("m-ov").style.display="none";document.getElementById("lang-btn").innerText=prefLang+" ⌄";renderForYou();renderComments();if(cur.media_type==="tv"){document.getElementById("sea-btn").style.display="flex";document.getElementById("ep-strip").style.display="flex";const d=await apiGet("/api/v1/details/tv/"+cur.tmdb_id);curSeasons=(d.seasons||[{season_number:1}]).filter(x=>x.season_number>0);if(!curSeasons.length)curSeasons=[{season_number:1}];document.getElementById("m-meta").innerHTML+=` | ${curSeasons.length} seasons`;pickSeason(curSeasons[0].season_number);}else{document.getElementById("sea-btn").style.display="none";document.getElementById("ep-strip").style.display="none";loadStreams("movie",cur.tmdb_id,1,1);}}
+async function openItem(enc){cur=JSON.parse(decodeURIComponent(enc));if(window.XboxDL)XboxDL.clearDetected();addToHistory(cur);document.getElementById("p-box").innerHTML=`<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;document.getElementById("modal").style.display="flex";document.getElementById("float-dl").style.display="flex";document.getElementById("res-box").style.display="block";document.getElementById("m-title").innerText=cur.title;document.getElementById("m-meta").innerHTML=`📺 | <b>★ ${cur.rating||8.0}</b> | ${cur.release_year||''} | ${cur.media_type==='tv'?'Web Series':'Movie'}`;document.getElementById("m-ov").innerText=cur.overview||"No description available.";document.getElementById("m-ov").style.display="none";document.getElementById("lang-btn").innerText=prefLang+" ⌄";renderForYou();renderComments();if(cur.media_type==="tv"){document.getElementById("sea-btn").style.display="flex";document.getElementById("ep-strip").style.display="flex";const d=await apiGet("/api/v1/details/tv/"+cur.tmdb_id);curSeasons=(d.seasons||[{season_number:1}]).filter(x=>x.season_number>0);if(!curSeasons.length)curSeasons=[{season_number:1}];document.getElementById("m-meta").innerHTML+=` | ${curSeasons.length} seasons`;pickSeason(curSeasons[0].season_number);}else{document.getElementById("sea-btn").style.display="none";document.getElementById("ep-strip").style.display="none";loadStreams("movie",cur.tmdb_id,1,1);}}
 async function loadSeason(sn){const d=await apiGet(`/api/v1/tv/${cur.tmdb_id}/season/${sn}`);const eps=d.episodes||[{episode_number:1}];document.getElementById("ep-strip").innerHTML=`<button class="ep-pill" onclick="openSeasonSheet()">All</button>`+eps.map((e,i)=>`<button class="ep-pill ${i===0?'active':''}" id="ep-${e.episode_number}" onclick="pickEp(${e.episode_number})">${String(e.episode_number).padStart(2,'0')}</button>`).join("");pickEp(eps[0].episode_number);}
 function pickEp(ep){curEp=ep;document.querySelectorAll(".ep-pill").forEach(b=>b.classList.remove("active"));const b=document.getElementById("ep-"+ep);if(b)b.classList.add("active");loadStreams("tv",cur.tmdb_id,curSeason,ep);}
 async function loadStreams(t,id,s,e){const d=await apiGet(`/api/v2/stream/${t}/${id}?season=${s}&episode=${e}`);curServers=d.servers||[];document.getElementById("srv-chips").innerHTML=curServers.map((x,i)=>`<div class="chip ${i===0?'active':''}" id="srv-${i}" onclick="selectServer(${i})">${x.name}</div>`).join("");if(curServers.length)selectServer(0);}
