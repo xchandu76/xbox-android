@@ -1023,4 +1023,57 @@ loadHome();
 </script>
 <!-- XBOX_V23_END -->
 
+<!-- XBOX_V24_START -->
+<script>
+(function(){
+  let lastToastCount = 0;
+  window._onStreamDetected = function(cnt){
+    if(cnt > 0 && lastToastCount === 0){
+      lastToastCount = cnt;
+      if(window.xbToast) xbToast("✓ HD Stream ready! Tap Download.");
+    }
+    const sh = document.getElementById("xb23-dl-sheet");
+    if(sh && sh.classList.contains("open")) window.dlCur();
+  };
+
+  window.xb23StartDl = function(idx){
+    if(!window.XboxDL) return;
+    const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
+    const st = arr[idx]; if(!st) return;
+    let nm = (window.cur && cur.title) ? cur.title : "Xbox_Video";
+    if(window.cur && cur.media_type === "tv") nm += ` S${window.curSeason||1}E${window.curEp||1}`;
+    if(XboxDL.startDownloadEx) XboxDL.startDownloadEx(st.url, nm, st.referer||"", st.origin||"", st.ua||"", st.cookie||"");
+    else XboxDL.startDownload(st.url, nm, st.referer||"", st.ua||"");
+    document.getElementById("xb23-dl-sheet").classList.remove("open");
+    if(window.xbToast) xbToast("Download started! Check Downloads tab.");
+  };
+
+  window.dlCur = function(){
+    const fr = document.getElementById("p-frame");
+    if(fr && fr.src && fr.src.includes(".mp4") && window.XboxDL){
+      XboxDL.startDownloadEx(fr.src, (window.cur&&cur.title)||"Xbox_Video", "", "", "", "");
+      if(window.xbToast) xbToast("MP4 Download started!");
+      return;
+    }
+    const sh = document.getElementById("xb23-dl-sheet"), bd = document.getElementById("xb23-dl-body");
+    if(!window.XboxDL){ bd.innerHTML='<div style="color:#9ca3af;padding:10px">Downloader not linked.</div>'; sh.classList.add("open"); return; }
+    const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
+    const scanned = XboxDL.getScannedCount ? XboxDL.getScannedCount() : 0;
+    if(!arr.length){
+      bd.innerHTML = `<div style="text-align:center;padding:12px;color:#9ca3af;font-size:13px;line-height:1.5">Pehle video ko <b>Play</b> karke 3–5 second chalne dein.<br><span style="font-size:11px;color:#00E676">Deep Sniffer Active • ${scanned} requests scanned</span><br><br><button class="xb23-dl-opt prim" style="text-align:center" onclick="dlCur()">↻ Refresh Detected Streams</button></div>`;
+    } else {
+      bd.innerHTML = `<div style="font-size:11px;color:#00E676;margin-bottom:8px">✓ ${arr.length} stream(s) detected (${scanned} scanned)</div>` +
+        arr.map((st,i)=>`<button class="xb23-dl-opt ${i===0?'prim':''}" onclick="xb23StartDl(${i})">⬇ ${st.type || 'HD Stream'} #${i+1}<div style="font-size:11px;color:#9ca3af;font-weight:400;margin-top:2px">${st.host || 'direct'}</div></button>`).join("") +
+        `<button class="xb23-dl-opt" style="text-align:center" onclick="dlCur()">↻ Refresh Streams</button>`;
+    }
+    sh.classList.add("open");
+  };
+
+  if(typeof window.openDetail === "function"){
+    const prevOpen = window.openDetail;
+    window.openDetail = function(enc){ lastToastCount = 0; return prevOpen(enc); };
+  }
+})();
+</script>
+<!-- XBOX_V24_END -->
 </body></html>
