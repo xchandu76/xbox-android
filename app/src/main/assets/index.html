@@ -1023,7 +1023,8 @@ loadHome();
 </script>
 <!-- XBOX_V23_END -->
 
-<!-- XBOX_V24_START -->
+
+<!-- XBOX_V25_START -->
 <script>
 (function(){
   let lastToastCount = 0;
@@ -1036,22 +1037,34 @@ loadHome();
     if(sh && sh.classList.contains("open")) window.dlCur();
   };
 
-  window.xb23StartDl = function(idx){
+  window.xb25StartDl = function(idx){
     if(!window.XboxDL) return;
     const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
     const st = arr[idx]; if(!st) return;
     let nm = (window.cur && cur.title) ? cur.title : "Xbox_Video";
     if(window.cur && cur.media_type === "tv") nm += ` S${window.curSeason||1}E${window.curEp||1}`;
-    if(XboxDL.startDownloadEx) XboxDL.startDownloadEx(st.url, nm, st.referer||"", st.origin||"", st.ua||"", st.cookie||"");
-    else XboxDL.startDownload(st.url, nm, st.referer||"", st.ua||"");
+    const hdrStr = JSON.stringify(st.headers || {});
+    if(XboxDL.startDownloadJson) XboxDL.startDownloadJson(st.url, nm, hdrStr);
+    else XboxDL.startDownload(st.url, nm, "", "");
     document.getElementById("xb23-dl-sheet").classList.remove("open");
     if(window.xbToast) xbToast("Download started! Check Downloads tab.");
+  };
+
+  window.xb25ToggleLog = function(){
+    const el = document.getElementById("xb25-dbg-box");
+    if(!el || !window.XboxDL || !XboxDL.getDebugLog) return;
+    if(el.style.display === "block"){ el.style.display = "none"; return; }
+    const logs = JSON.parse(XboxDL.getDebugLog() || "[]");
+    el.innerHTML = logs.length ? logs.slice(0, 12).map(l =>
+      `<div style="padding:6px 0;border-bottom:1px solid #252b3b;font-size:11px;word-break:break-all"><b style="color:#00E676">${l.info}</b> • ${l.host}${l.path}</div>`
+    ).join("") : '<div style="font-size:11px;color:#9ca3af">No probed URLs logged yet.</div>';
+    el.style.display = "block";
   };
 
   window.dlCur = function(){
     const fr = document.getElementById("p-frame");
     if(fr && fr.src && fr.src.includes(".mp4") && window.XboxDL){
-      XboxDL.startDownloadEx(fr.src, (window.cur&&cur.title)||"Xbox_Video", "", "", "", "");
+      XboxDL.startDownloadJson(fr.src, (window.cur&&cur.title)||"Xbox_Video", "{}");
       if(window.xbToast) xbToast("MP4 Download started!");
       return;
     }
@@ -1059,13 +1072,16 @@ loadHome();
     if(!window.XboxDL){ bd.innerHTML='<div style="color:#9ca3af;padding:10px">Downloader not linked.</div>'; sh.classList.add("open"); return; }
     const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
     const scanned = XboxDL.getScannedCount ? XboxDL.getScannedCount() : 0;
+    let html = "";
     if(!arr.length){
-      bd.innerHTML = `<div style="text-align:center;padding:12px;color:#9ca3af;font-size:13px;line-height:1.5">Pehle video ko <b>Play</b> karke 3–5 second chalne dein.<br><span style="font-size:11px;color:#00E676">Deep Sniffer Active • ${scanned} requests scanned</span><br><br><button class="xb23-dl-opt prim" style="text-align:center" onclick="dlCur()">↻ Refresh Detected Streams</button></div>`;
+      html = `<div style="text-align:center;padding:10px;color:#9ca3af;font-size:13px;line-height:1.5">Pehle video ko <b>Play</b> karke 3–5 second chalne dein.<br><span style="font-size:11px;color:#00E676">V25 Deep Sniffer • ${scanned} requests scanned</span><br><br><button class="xb23-dl-opt prim" style="text-align:center" onclick="dlCur()">↻ Refresh Detected Streams</button></div>`;
     } else {
-      bd.innerHTML = `<div style="font-size:11px;color:#00E676;margin-bottom:8px">✓ ${arr.length} stream(s) detected (${scanned} scanned)</div>` +
-        arr.map((st,i)=>`<button class="xb23-dl-opt ${i===0?'prim':''}" onclick="xb23StartDl(${i})">⬇ ${st.type || 'HD Stream'} #${i+1}<div style="font-size:11px;color:#9ca3af;font-weight:400;margin-top:2px">${st.host || 'direct'}</div></button>`).join("") +
+      html = `<div style="font-size:11px;color:#00E676;margin-bottom:8px">✓ ${arr.length} stream(s) detected (${scanned} scanned)</div>` +
+        arr.map((st,i)=>`<button class="xb23-dl-opt ${i===0?'prim':''}" onclick="xb25StartDl(${i})">⬇ ${st.type || 'HD Stream'} #${i+1}<div style="font-size:11px;color:#9ca3af;font-weight:400;margin-top:2px">${st.host || 'direct'}</div></button>`).join("") +
         `<button class="xb23-dl-opt" style="text-align:center" onclick="dlCur()">↻ Refresh Streams</button>`;
     }
+    html += `<button class="xb23-dl-opt" style="text-align:center;font-size:12px;color:#9ca3af" onclick="xb25ToggleLog()">🔍 Inspect Scanned URLs</button><div id="xb25-dbg-box" style="display:none;background:#0e1118;border-radius:8px;padding:8px 10px;max-height:200px;overflow-y:auto"></div>`;
+    bd.innerHTML = html;
     sh.classList.add("open");
   };
 
@@ -1075,5 +1091,5 @@ loadHome();
   }
 })();
 </script>
-<!-- XBOX_V24_END -->
+<!-- XBOX_V25_END -->
 </body></html>
