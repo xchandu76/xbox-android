@@ -240,7 +240,10 @@ body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
 .xb27-chip{flex-shrink:0;background:#161a24;border:1px solid #262c3b;color:#cbd5e1;font-size:12px;font-weight:700;padding:6px 13px;border-radius:18px;white-space:nowrap;cursor:pointer;transition:all .15s}
 .xb27-chip.act{background:#00E676;border-color:#00E676;color:#07110d}
 .xb27-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px;width:100%;box-sizing:border-box}
-.xb27-card{min-width:0;width:100%;box-sizing:border-box;cursor:pointer;content-visibility:auto;contain-intrinsic-size:110px 210px}
+.xb27-card{min-width:0;width:100%;box-sizing:border-box;cursor:pointer;position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,230,118,.18)}
+.xb27-card *{pointer-events:none}
+.xb27-chip{touch-action:manipulation;pointer-events:auto}
+#xb27-endless-wrap{position:relative;z-index:1;clear:both;flex:0 0 100%}
 .xb27-poster{position:relative;width:100%;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#161a24;border:1px solid #1f2533}
 .xb27-poster img{width:100%;height:100%;object-fit:cover;display:block}
 .xb27-lang{position:absolute;top:5px;left:5px;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(10,12,18,.82);color:#e2e8f0;letter-spacing:.3px}
@@ -1506,14 +1509,70 @@ loadHome();
       if(btn && btn.dataset.chip) selectChip(btn.dataset.chip);
     });
 
-    document.getElementById("xb27-grid").addEventListener("click", e => {
-      const card = e.target.closest(".xb27-card");
-      if(!card) return;
-      const item = itemsStore[Number(card.dataset.idx)];
-      if(!item) return;
+    function xb28Toast(msg){
+      if(typeof xbToast === "function") xbToast(msg);
+      else if(typeof window.xbToast === "function") window.xbToast(msg);
+      else {
+        let t = document.getElementById("xb28-err-toast");
+        if(!t){
+          t = document.createElement("div");
+          t.id = "xb28-err-toast";
+          t.style.cssText = "position:fixed;bottom:92px;left:12px;right:12px;background:#1f1116;border:1px solid #ff5c84;color:#fff;padding:10px 12px;border-radius:10px;font-size:12px;z-index:99999;text-align:center";
+          document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.style.display = "block";
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => { t.style.display = "none"; }, 4500);
+      }
+    }
+
+    function xb28OpenCard(raw){
+      const item = Object.assign({
+        original_title: raw.title || raw.name || "Untitled",
+        original_name: raw.name || raw.title || "Untitled",
+        genre_ids: [],
+        vote_count: 100,
+        popularity: 50,
+        adult: false
+      }, raw);
       const pl = encodeURIComponent(JSON.stringify(item));
-      if(typeof window.xbOpenTmdbItem === "function") window.xbOpenTmdbItem(pl);
-      else if(typeof window.openDetail === "function") window.openDetail(pl);
+      const tries = [];
+      if(typeof xbOpenTmdbItem === "function") tries.push(["xbOpenTmdbItem", () => xbOpenTmdbItem(pl)]);
+      else if(typeof window.xbOpenTmdbItem === "function") tries.push(["win.xbOpenTmdbItem", () => window.xbOpenTmdbItem(pl)]);
+      if(typeof openDetail === "function") tries.push(["openDetail", () => openDetail(pl)]);
+      else if(typeof window.openDetail === "function") tries.push(["win.openDetail", () => window.openDetail(pl)]);
+      if(typeof showDetail === "function") tries.push(["showDetail", () => showDetail(item)]);
+      if(typeof openMovie === "function") tries.push(["openMovie", () => openMovie(item)]);
+
+      if(!tries.length){
+        xb28Toast("Detail function nahi mila (xbOpenTmdbItem/openDetail missing)");
+        return;
+      }
+      let lastErr = "";
+      for(const pair of tries){
+        try{
+          pair[1]();
+          return;
+        }catch(err){
+          lastErr = pair[0] + ": " + (err && err.message ? err.message : String(err));
+        }
+      }
+      xb28Toast("Open error: " + lastErr);
+    }
+
+    document.getElementById("xb27-grid").addEventListener("click", e => {
+      const card = e.target && e.target.closest ? e.target.closest(".xb27-card") : null;
+      if(!card) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const idx = Number(card.getAttribute("data-idx"));
+      const item = itemsStore[idx];
+      if(!item){
+        xb28Toast("Card data missing at idx " + idx);
+        return;
+      }
+      xb28OpenCard(item);
     });
 
     bindScrollListeners(wrap);
