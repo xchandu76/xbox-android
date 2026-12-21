@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                request?.let { XboxDownloader.onIntercept(it.url.toString(), it.requestHeaders), it.requestHeaders["Referer"] ?: "", it.requestHeaders["Origin"] ?: "", it.requestHeaders["User-Agent"] ?: "") }
+                request?.let { XboxDownloader.onIntercept(it.url.toString(), it.requestHeaders) }
                 val url = request?.url?.toString()?.lowercase() ?: return null
                 if (adHosts.any { url.contains(it) }) {
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("".toByteArray()))
