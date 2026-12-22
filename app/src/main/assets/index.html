@@ -1528,37 +1528,55 @@ loadHome();
     }
 
     function xb28OpenCard(raw){
-      const item = Object.assign({
-        original_title: raw.title || raw.name || "Untitled",
-        original_name: raw.name || raw.title || "Untitled",
-        genre_ids: [],
-        vote_count: 100,
-        popularity: 50,
-        adult: false
-      }, raw);
-      const pl = encodeURIComponent(JSON.stringify(item));
-      const tries = [];
-      if(typeof xbOpenTmdbItem === "function") tries.push(["xbOpenTmdbItem", () => xbOpenTmdbItem(pl)]);
-      else if(typeof window.xbOpenTmdbItem === "function") tries.push(["win.xbOpenTmdbItem", () => window.xbOpenTmdbItem(pl)]);
-      if(typeof openDetail === "function") tries.push(["openDetail", () => openDetail(pl)]);
-      else if(typeof window.openDetail === "function") tries.push(["win.openDetail", () => window.openDetail(pl)]);
-      if(typeof showDetail === "function") tries.push(["showDetail", () => showDetail(item)]);
-      if(typeof openMovie === "function") tries.push(["openMovie", () => openMovie(item)]);
+      const mType = raw.media_type === "tv" || raw.type === "tv" ? "tv" : "movie";
+      const pPath = raw.poster_path || "";
+      const bPath = raw.backdrop_path || pPath;
+      const fullPoster = pPath.startsWith("http") ? pPath : (pPath ? "https://image.tmdb.org/t/p/w342" + pPath : "");
+      const fullBackdrop = bPath.startsWith("http") ? bPath : (bPath ? "https://image.tmdb.org/t/p/w780" + bPath : fullPoster);
+      const yr = String(raw.year || raw.release_date || raw.first_air_date || "").slice(0, 4);
+      const rt = raw.vote_average ? Number(raw.vote_average).toFixed(1) : (raw.rating || "7.0");
+      const ttl = raw.title || raw.name || "Untitled";
 
-      if(!tries.length){
-        xb28Toast("Detail function nahi mila (xbOpenTmdbItem/openDetail missing)");
+      const item = {
+        id: raw.id,
+        tmdb_id: raw.id,
+        type: mType,
+        media_type: mType,
+        title: ttl,
+        name: ttl,
+        poster: true ? fullPoster : pPath,
+        poster_path: pPath,
+        backdrop: true ? fullBackdrop : bPath,
+        backdrop_path: bPath,
+        img: fullPoster,
+        rating: rt,
+        vote_average: Number(rt) || 7.0,
+        year: yr || "2026",
+        release_date: raw.release_date || raw.first_air_date || "",
+        first_air_date: raw.first_air_date || raw.release_date || "",
+        overview: raw.overview || "",
+        desc: raw.overview || "",
+        original_language: raw.original_language || "",
+        seasons: raw.seasons || 1
+      };
+
+      const pl = encodeURIComponent(JSON.stringify(item));
+      const fn = (typeof openItem === "function") ? openItem
+               : (typeof window.openItem === "function") ? window.openItem
+               : (typeof xbOpenTmdbItem === "function") ? xbOpenTmdbItem
+               : null;
+      if(!fn){
+        xb28Toast("openItem function nahi mila");
         return;
       }
-      let lastErr = "";
-      for(const pair of tries){
-        try{
-          pair[1]();
-          return;
-        }catch(err){
-          lastErr = pair[0] + ": " + (err && err.message ? err.message : String(err));
+      try{
+        const ret = fn(pl);
+        if(ret && typeof ret.catch === "function"){
+          ret.catch(err => xb28Toast("Open error: " + (err && err.message ? err.message : String(err))));
         }
+      }catch(err){
+        xb28Toast("Open error: " + (err && err.message ? err.message : String(err)));
       }
-      xb28Toast("Open error: " + lastErr);
     }
 
     document.getElementById("xb27-grid").addEventListener("click", e => {
