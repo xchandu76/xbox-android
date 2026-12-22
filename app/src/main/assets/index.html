@@ -2794,11 +2794,18 @@ loadHome();
       clearTimeout(onlineCtx.fbTimer);
       setOnlineLoader(false);
     };
-    const onFail = () => {
+    const onFail = reason => {
       if(loaded || !onlineCtx.usingCustom) return;
+      if(reason) onlineCtx.lastReason = reason;
       const alt = findNextStream();
       if(alt) playOnlineInXboxPlayer(alt);
-      else restoreWebEmbed();
+      else {
+        let pErr = "";
+        try{ if(window.XboxDL && XboxDL.getLastProxyError) pErr = XboxDL.getLastProxyError(); }catch(e){}
+        const info = pErr || onlineCtx.lastReason || "Stream unsupported";
+        restoreWebEmbed();
+        if(window.xbToast) xbToast("Web Player: " + String(info).slice(0, 62));
+      }
     };
 
     vid.addEventListener("playing", onReady, { once: true });
@@ -2807,21 +2814,32 @@ loadHome();
     vid.addEventListener("playing", () => setOnlineLoader(false));
 
     onlineCtx.fbTimer = setTimeout(() => {
-      if(!loaded && onlineCtx.usingCustom && vid.readyState < 2) onFail();
+      if(!loaded && onlineCtx.usingCustom && vid.readyState < 2) onFail("Timeout");
     }, 14000);
 
     if(isDash){
       if(EngineLib){
+        vid.muted = false;
         activeDash = EngineLib.MediaPlayer().create();
         activeDash.updateSettings({
+          debug: { logLevel: 0 },
           streaming: {
+            text: { defaultEnabled: false },
             buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 20 },
             retryAttempts: { MPD: 2, MediaSegment: 2 }
           }
         });
         activeDash.initialize(vid, proxyUrl, true);
-        activeDash.on(EngineLib.MediaPlayer.events.ERROR, () => { if(!loaded) onFail(); });
-      } else onFail();
+        activeDash.on(EngineLib.MediaPlayer.events.STREAM_INITIALIZED, () => { vid.play().catch(()=>{}); });
+        activeDash.on(EngineLib.MediaPlayer.events.ERROR, e => {
+          const eo = (e && e.error) ? e.error : {};
+          const code = eo.code || "";
+          const msg = String(eo.message || (e && e.event && e.event.message) || "").trim();
+          const low = msg.toLowerCase();
+          if(low.includes("text") || low.includes("subtitle") || low.includes("caption") || low.includes("vtt") || low.includes("ttml")) return;
+          if(!loaded) onFail("DASH " + code + (msg ? ": " + msg.slice(0, 44) : ""));
+        });
+      } else onFail("dash.js load failed");
     } else if(isHls){
       if(EngineLib && EngineLib.isSupported()){
         activeHls = new EngineLib({ enableWorker: true, maxBufferLength: 28, manifestLoadingTimeOut: 14000, fragLoadingTimeOut: 15000 });
@@ -2829,7 +2847,7 @@ loadHome();
         activeHls.attachMedia(vid);
         activeHls.on(EngineLib.Events.MANIFEST_PARSED, () => { vid.play().catch(()=>{}); });
         activeHls.on(EngineLib.Events.ERROR, (_, data) => {
-          if(data && data.fatal && !loaded) onFail();
+          if(data && data.fatal && !loaded) onFail("HLS: " + (data.details || data.type || "fatal"));
         });
       } else {
         vid.src = proxyUrl;

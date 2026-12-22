@@ -344,6 +344,9 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         XboxStreamProxy.register(url, headersJson)
 
     @JavascriptInterface
+    fun getLastProxyError(): String = XboxStreamProxy.lastError
+
+    @JavascriptInterface
     fun getFreeSpace(): String {
         return try {
             val st = StatFs(Environment.getDataDirectory().path)

@@ -27,6 +27,9 @@ object XboxStreamProxy {
     private val pool = Executors.newCachedThreadPool()
     private var server: ServerSocket? = null
     @Volatile private var port = 0
+    @Volatile private var lastDashId = ""
+    @Volatile private var lastDashBase = ""
+    @Volatile var lastError = ""
 
     @Synchronized
     private fun ensureStarted() {
@@ -46,6 +49,7 @@ object XboxStreamProxy {
 
     fun register(url: String, headersJson: String, streamType: String = ""): String {
         ensureStarted()
+        lastError = ""
         val id = "s" + System.currentTimeMillis() + "_" + (Math.random() * 9999).toInt()
         val hdrs = HashMap<String, String>()
         try {
@@ -60,6 +64,8 @@ object XboxStreamProxy {
         val stLow = streamType.lowercase()
         if (stLow.contains("dash") || stLow.contains("mpd") || low.contains(".mpd") || low.contains("/dash")) {
             val baseDir = url.substringBefore("?").substringBeforeLast("/") + "/"
+            lastDashId = id
+            lastDashBase = baseDir
             return "http://127.0.0.1:$port/dash/$id/${encUrl(baseDir)}/$MANIFEST_NAME"
         }
         val ext = if (stLow.contains("hls") || low.contains("m3u8") || low.contains("hls")) ".m3u8" else ".mp4"
@@ -71,6 +77,21 @@ object XboxStreamProxy {
 
     private fun decUrl(s: String): String =
         String(Base64.decode(s, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
+
+    private fun unescapeXml(s: String): String =
+        s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+
+    private fun escapeXml(s: String): String =
+        s.replace("&", "&amp;")
+
+    private fun isFileBaseUrl(u: String): Boolean {
+        if (u.endsWith("/")) return false
+        val noQ = u.substringBefore("?").lowercase()
+        return u.contains("?") ||
+            noQ.endsWith(".mp4") || noQ.endsWith(".m4s") || noQ.endsWith(".m4v") ||
+            noQ.endsWith(".m4a") || noQ.endsWith(".webm") || noQ.endsWith(".ts") ||
+            noQ.endsWith(".mkv") || noQ.endsWith(".aac")
+    }
 
     private fun resolveRel(base: String, rel: String): String =
         if (rel.startsWith("http://") || rel.startsWith("https://")) rel else URL(URL(base), rel).toString()
@@ -140,10 +161,17 @@ object XboxStreamProxy {
                         targetUrl = if (base.isNotEmpty()) resolveRel(base, rel) else ""
                     }
                 }
+            } else if (lastDashId.isNotEmpty() && lastDashBase.isNotEmpty()) {
+                isSegReq = true
+                id = lastDashId
+                targetUrl = resolveRel(lastDashBase, path)
             }
 
             val entry = entries[id]
-            if (entry == null || targetUrl.isEmpty()) { writeErr(out, 404); return }
+            if (entry == null || targetUrl.isEmpty()) {
+                lastError = "Proxy 404: ${path.take(40)}"
+                writeErr(out, 404); return
+            }
 
             conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
@@ -163,11 +191,16 @@ object XboxStreamProxy {
                     val ck = try { CookieManager.getInstance().getCookie(targetUrl) ?: "" } catch (_: Exception) { "" }
                     if (ck.isNotEmpty()) setRequestProperty("Cookie", ck)
                 }
-                if (rangeHdr.isNotEmpty()) setRequestProperty("Range", rangeHdr)
+                if (rangeHdr.isNotEmpty() && (isSegReq || path.endsWith(".mp4"))) {
+                    setRequestProperty("Range", rangeHdr)
+                }
             }
 
             val code = conn.responseCode
-            if (code !in 200..299 && code != 206) { writeErr(out, code); return }
+            if (code !in 200..299 && code != 206) {
+                lastError = "Upstream HTTP $code"
+                writeErr(out, code); return
+            }
 
             var ct = conn.contentType ?: "application/octet-stream"
             val finalUrl = conn.url.toString()
@@ -192,7 +225,7 @@ object XboxStreamProxy {
             }
             val headStr = String(headBuf, 0, headLen, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\t', '\r', '\n')
 
-            // 1. HLS Playlist Rewrite (works even if disguised as image/text)
+            // 1. HLS Playlist Rewrite
             if (headStr.startsWith("#EXTM3U") || headStr.startsWith("#EXT-X-")) {
                 val txt = String(readRest(headBuf, headLen, inp), Charsets.UTF_8)
                 val uriRx = Regex("URI=\"([^\"]+)\"")
@@ -215,30 +248,44 @@ object XboxStreamProxy {
                 out.write(hdr.toByteArray()); out.write(bytes); out.flush(); return
             }
 
-            // 2. DASH MPD Rewrite (BaseURL injection + absolute template URL proxy)
-            if (headStr.startsWith("<?xml") || headStr.startsWith("<MPD")) {
-                val txt = String(readRest(headBuf, headLen, inp), Charsets.UTF_8)
+            // 2. DASH MPD Rewrite (handles file BaseURL, dir BaseURL, &amp;, absolute & root-relative templates)
+            val maybeMpd = !isSegReq && (ct.contains("dash", true) || ct.contains("xml", true) || path.endsWith(".mpd") ||
+                headStr.startsWith("<?xml") || headStr.startsWith("<MPD", true) || headStr.startsWith("<!--"))
+            if (maybeMpd) {
+                val allBytes = readRest(headBuf, headLen, inp)
+                val txt = String(allBytes, Charsets.UTF_8)
                 if (txt.contains("<MPD", ignoreCase = true)) {
+                    lastDashId = id
+                    lastDashBase = finalDir
+
                     val baseRx = Regex("<BaseURL[^>]*>([^<]+)</BaseURL>", RegexOption.IGNORE_CASE)
                     var rw = baseRx.replace(txt) { m ->
-                        val orig = m.groupValues[1].trim()
-                        val abs = resolveRel(finalUrl, orig).let { if (it.endsWith("/")) it else "$it/" }
-                        "<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(abs)}/</BaseURL>"
-                    }
-                    val attrRx = Regex("\\b(initialization|media|sourceURL)=\"(https?://[^\"]+)\"")
-                    rw = attrRx.replace(rw) { m ->
-                        val attr = m.groupValues[1]
-                        val u = m.groupValues[2]
-                        if (u.startsWith("http://127.0.0.1")) {
-                            m.value
+                        val orig = unescapeXml(m.groupValues[1].trim())
+                        val abs = resolveRel(finalUrl, orig)
+                        if (isFileBaseUrl(abs)) {
+                            "<BaseURL>http://127.0.0.1:$port/seg?id=$id&amp;u=${encUrl(abs)}</BaseURL>"
                         } else {
-                            val dir = u.substringBefore("?").substringBeforeLast("/") + "/"
-                            if (u.startsWith(dir)) {
-                                val tail = u.substring(dir.length)
-                                "$attr=\"http://127.0.0.1:$port/dash/$id/${encUrl(dir)}/$tail\""
-                            } else m.value
+                            val dir = if (abs.endsWith("/")) abs else "$abs/"
+                            "<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(dir)}/</BaseURL>"
                         }
                     }
+
+                    val attrRx = Regex("\\b(initialization|media|sourceURL)=\"([^\"]+)\"")
+                    rw = attrRx.replace(rw) { m ->
+                        val attr = m.groupValues[1]
+                        val u = unescapeXml(m.groupValues[2])
+                        if (u.startsWith("http://127.0.0.1")) {
+                            m.value
+                        } else if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("/")) {
+                            val abs = if (u.startsWith("/")) resolveRel(finalUrl, u) else u
+                            val dir = abs.substringBefore("?").substringBeforeLast("/") + "/"
+                            if (abs.startsWith(dir)) {
+                                val tail = escapeXml(abs.substring(dir.length))
+                                "$attr=\"http://127.0.0.1:$port/dash/$id/${encUrl(dir)}/$tail\""
+                            } else m.value
+                        } else m.value
+                    }
+
                     if (!rw.contains("<BaseURL", ignoreCase = true)) {
                         val mpdMatch = Regex("<MPD\\b[^>]*>", RegexOption.IGNORE_CASE).find(rw)
                         if (mpdMatch != null) {
@@ -249,6 +296,9 @@ object XboxStreamProxy {
                     val bytes = rw.toByteArray(Charsets.UTF_8)
                     val hdr = "HTTP/1.1 200 OK\r\nContent-Type: application/dash+xml\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
                     out.write(hdr.toByteArray()); out.write(bytes); out.flush(); return
+                } else {
+                    val hdr = "HTTP/1.1 200 OK\r\nContent-Type: $ct\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: ${allBytes.size}\r\nConnection: close\r\n\r\n"
+                    out.write(hdr.toByteArray()); out.write(allBytes); out.flush(); return
                 }
             }
 
@@ -271,7 +321,8 @@ object XboxStreamProxy {
                 out.write(buf, 0, n)
             }
             out.flush()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (lastError.isEmpty()) lastError = "Proxy: ${e.javaClass.simpleName}"
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
             try { sock.close() } catch (_: Exception) {}
