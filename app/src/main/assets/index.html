@@ -229,21 +229,21 @@ body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
 </style>
 <!-- XBOX_V23_CSS_END -->
 
+
+
 <!-- XBOX_V27_CSS_START -->
 <style>
-#xb27-endless-wrap{width:100%;box-sizing:border-box;padding:12px 10px 116px;overflow-x:hidden;color:#fff}
+#xb27-endless-wrap{display:block;width:100%;box-sizing:border-box;padding:12px 10px 124px;overflow-x:hidden;color:#fff;position:relative;z-index:1;clear:both;flex:0 0 auto}
 .xb27-hdr{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;gap:8px}
 .xb27-hdr-t{font-size:16px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
 .xb27-cnt{font-size:11px;font-weight:700;color:#00E676;background:rgba(0,230,118,.12);border:1px solid rgba(0,230,118,.28);padding:3px 9px;border-radius:12px;white-space:nowrap}
 .xb27-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .xb27-chips::-webkit-scrollbar{display:none}
-.xb27-chip{flex-shrink:0;background:#161a24;border:1px solid #262c3b;color:#cbd5e1;font-size:12px;font-weight:700;padding:6px 13px;border-radius:18px;white-space:nowrap;cursor:pointer;transition:all .15s}
+.xb27-chip{flex-shrink:0;background:#161a24;border:1px solid #262c3b;color:#cbd5e1;font-size:12px;font-weight:700;padding:6px 13px;border-radius:18px;white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto}
 .xb27-chip.act{background:#00E676;border-color:#00E676;color:#07110d}
 .xb27-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px;width:100%;box-sizing:border-box}
 .xb27-card{min-width:0;width:100%;box-sizing:border-box;cursor:pointer;position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,230,118,.18)}
 .xb27-card *{pointer-events:none}
-.xb27-chip{touch-action:manipulation;pointer-events:auto}
-#xb27-endless-wrap{position:relative;z-index:1;clear:both;flex:0 0 100%}
 .xb27-poster{position:relative;width:100%;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#161a24;border:1px solid #1f2533}
 .xb27-poster img{width:100%;height:100%;object-fit:cover;display:block}
 .xb27-lang{position:absolute;top:5px;left:5px;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(10,12,18,.82);color:#e2e8f0;letter-spacing:.3px}
@@ -254,7 +254,7 @@ body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
 .xb27-meta{font-size:10px;color:#8b93a6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xb27-skel{aspect-ratio:2/3;border-radius:9px;background:linear-gradient(90deg,#151923 25%,#1e2433 50%,#151923 75%);background-size:200% 100%;animation:xb27sh 1.2s infinite}
 @keyframes xb27sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.xb27-sentinel{width:100%;padding:18px 0 8px;text-align:center;color:#9ca3af;font-size:12px}
+.xb27-sentinel{width:100%;padding:18px 0 10px;text-align:center;color:#9ca3af;font-size:12px}
 .xb27-more-btn{background:#161b26;border:1px solid #00E676;color:#00E676;font-weight:700;font-size:12px;padding:9px 20px;border-radius:20px;margin-top:8px;cursor:pointer}
 </style>
 <!-- XBOX_V27_CSS_END -->
@@ -1122,10 +1122,13 @@ loadHome();
 })();
 </script>
 <!-- XBOX_V25_END -->
+
+
 <!-- XBOX_V27_START -->
 <script>
 (function(){
   const TMDB_KEY = "4f298a53e552283bee957836a529baec";
+  const USE_FULL_IMG = true;
   const IMG_BASE = "https://image.tmdb.org/t/p/w342";
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
@@ -1193,6 +1196,7 @@ loadHome();
     ]}
   ];
 
+  let wrapEl = null;
   let activeChip = CHIPS[0];
   let bucketState = [];
   let cursor = 0;
@@ -1204,20 +1208,97 @@ loadHome();
   let scrollTargets = new Set();
   let lastAutoChain = 0;
 
-  function findHomeFeedContainer(){
-    const ext = document.getElementById("xb23-home-ext");
-    if(ext && ext.parentElement){
-      let el = ext.parentElement;
-      if(el.children.length >= 2) return el;
-      if(el.parentElement) return el.parentElement;
+  function showToast(msg){
+    if(typeof xbToast === "function") xbToast(msg);
+    else if(typeof window.xbToast === "function") window.xbToast(msg);
+  }
+
+  function openCardItem(raw){
+    const mType = raw.media_type === "tv" || raw.type === "tv" ? "tv" : "movie";
+    const pPath = raw.poster_path || "";
+    const bPath = raw.backdrop_path || pPath;
+    const fullPoster = pPath.startsWith("http") ? pPath : (pPath ? "https://image.tmdb.org/t/p/w342" + pPath : "");
+    const fullBackdrop = bPath.startsWith("http") ? bPath : (bPath ? "https://image.tmdb.org/t/p/w780" + bPath : fullPoster);
+    const yr = String(raw.year || raw.release_date || raw.first_air_date || "").slice(0, 4);
+    const rt = raw.vote_average ? Number(raw.vote_average).toFixed(1) : (raw.rating || "7.0");
+    const ttl = raw.title || raw.name || "Untitled";
+
+    const item = {
+      id: raw.id,
+      tmdb_id: raw.id,
+      type: mType,
+      media_type: mType,
+      title: ttl,
+      name: ttl,
+      poster: USE_FULL_IMG ? fullPoster : pPath,
+      poster_path: pPath,
+      backdrop: USE_FULL_IMG ? fullBackdrop : bPath,
+      backdrop_path: bPath,
+      img: fullPoster,
+      rating: rt,
+      vote_average: Number(rt) || 7.0,
+      year: yr || "2026",
+      release_date: raw.release_date || raw.first_air_date || "",
+      first_air_date: raw.first_air_date || raw.release_date || "",
+      overview: raw.overview || "",
+      desc: raw.overview || "",
+      original_language: raw.original_language || "",
+      seasons: raw.seasons || 1
+    };
+
+    const pl = encodeURIComponent(JSON.stringify(item));
+    const fn = (typeof openItem === "function") ? openItem
+             : (typeof window.openItem === "function") ? window.openItem
+             : (typeof xbOpenTmdbItem === "function") ? xbOpenTmdbItem
+             : null;
+    if(!fn){
+      showToast("Detail handler nahi mila");
+      return;
     }
-    let anchor = null;
-    document.querySelectorAll("h2,h3,div,span").forEach(el => {
-      if(!anchor && el.children.length <= 1 && el.textContent.trim() === "Trending Movies"){
-        anchor = el.parentElement;
+    try{
+      const ret = fn(pl);
+      if(ret && typeof ret.catch === "function"){
+        ret.catch(err => showToast("Open error: " + (err && err.message ? err.message : String(err))));
       }
+    }catch(err){
+      showToast("Open error: " + (err && err.message ? err.message : String(err)));
+    }
+  }
+
+  function findHomeContainer(){
+    const directIds = ["tab-home", "home-tab", "page-home", "home-view", "view-home", "home-sec", "home-page"];
+    for(const id of directIds){
+      const el = document.getElementById(id);
+      if(el) return el;
+    }
+    const labels = ["Popular Movies", "Top Rated Web Series", "Trending Movies", "Hindi Web Series", "Comedy & Family Hits"];
+    const found = [];
+    document.querySelectorAll("h1,h2,h3,h4,div,span").forEach(el => {
+      if(el.closest("#xb27-endless-wrap") || el.closest(".xb-page")) return;
+      if(el.children.length > 1) return;
+      const t = (el.textContent || "").trim();
+      if(labels.indexOf(t) !== -1) found.push(el);
     });
-    if(anchor && anchor.parentElement) return anchor.parentElement;
+    if(found.length >= 2){
+      let a = found[0].parentElement;
+      while(a && a !== document.body){
+        if(a.contains(found[1])){
+          const p = a.parentElement;
+          if(p && p !== document.body && /home|tab|page|view|sec|main/i.test((p.id || "") + " " + (p.className || ""))){
+            const st = getComputedStyle(p);
+            if(st.display !== "flex" || st.flexDirection === "column") return p;
+          }
+          return a;
+        }
+        a = a.parentElement;
+      }
+    }
+    if(found.length === 1){
+      let p = found[0].parentElement;
+      if(p && p.parentElement && p.parentElement !== document.body) return p.parentElement;
+    }
+    const ext = document.getElementById("xb23-home-ext");
+    if(ext && ext.parentElement) return ext.parentElement;
     return null;
   }
 
@@ -1230,25 +1311,6 @@ loadHome();
       p = p.parentElement;
     }
     return arr;
-  }
-
-  function seedExistingHomeIds(container){
-    const seen = new Set();
-    if(!container) return seen;
-    container.querySelectorAll('[onclick*="OpenTmdbItem"],[onclick*="openDetail"]').forEach(el => {
-      if(el.closest("#xb27-endless-wrap")) return;
-      const oc = el.getAttribute("onclick") || "";
-      const m = oc.match(/['"]([^'"]{30,})['"]/);
-      if(!m) return;
-      try{
-        const obj = JSON.parse(decodeURIComponent(m[1]));
-        if(obj && obj.id){
-          const t = obj.media_type === "tv" || obj.first_air_date ? "tv" : "movie";
-          seen.add(t + "_" + obj.id);
-        }
-      }catch(e){}
-    });
-    return seen;
   }
 
   function buildUrl(bucket, page){
@@ -1265,19 +1327,20 @@ loadHome();
   }
 
   function updateStatus(text, showBtn){
-    const cntEl = document.getElementById("xb27-cnt");
+    if(!wrapEl) return;
+    const cntEl = wrapEl.querySelector("#xb27-cnt");
     if(cntEl) cntEl.textContent = itemsStore.length > 0 ? `${itemsStore.length}+ Loaded` : "Loading...";
-    const stEl = document.getElementById("xb27-sentinel");
+    const stEl = wrapEl.querySelector("#xb27-sentinel");
     if(!stEl) return;
     stEl.innerHTML = showBtn
-      ? `<div>${esc(text)}</div><button class="xb27-more-btn" id="xb27-more-btn">Load More</button>`
+      ? `<div>${esc(text)}</div><button type="button" class="xb27-more-btn" id="xb27-more-btn">Load More</button>`
       : `<div>${esc(text)}</div>`;
-    const btn = document.getElementById("xb27-more-btn");
+    const btn = stEl.querySelector("#xb27-more-btn");
     if(btn) btn.onclick = () => loadNextBatch(true);
   }
 
   function showSkeletons(count){
-    const grid = document.getElementById("xb27-grid");
+    const grid = wrapEl && wrapEl.querySelector("#xb27-grid");
     if(!grid || grid.querySelector(".xb27-skel")) return;
     const frag = document.createDocumentFragment();
     for(let i = 0; i < count; i++){
@@ -1289,7 +1352,8 @@ loadHome();
   }
 
   function clearSkeletons(){
-    document.querySelectorAll("#xb27-grid .xb27-skel").forEach(el => el.remove());
+    if(!wrapEl) return;
+    wrapEl.querySelectorAll(".xb27-skel").forEach(el => el.remove());
   }
 
   function createCard(item, idx){
@@ -1302,7 +1366,7 @@ loadHome();
 
     const card = document.createElement("div");
     card.className = "xb27-card";
-    card.dataset.idx = String(idx);
+    card.setAttribute("data-idx", String(idx));
     card.innerHTML =
       `<div class="xb27-poster">` +
         `<img src="${IMG_BASE}${item.poster_path}" loading="lazy" decoding="async" alt="">` +
@@ -1316,12 +1380,12 @@ loadHome();
   }
 
   function isSentinelVisible(){
-    const wrap = document.getElementById("xb27-endless-wrap");
-    const st = document.getElementById("xb27-sentinel");
-    if(!wrap || !st || wrap.offsetParent === null) return false;
+    if(!wrapEl || !document.body.contains(wrapEl) || wrapEl.offsetParent === null) return false;
+    const st = wrapEl.querySelector("#xb27-sentinel");
+    if(!st) return false;
     const r = st.getBoundingClientRect();
     if(r.width === 0 && r.height === 0) return false;
-    return r.top <= (window.innerHeight || document.documentElement.clientHeight) + 850;
+    return r.top <= (window.innerHeight || document.documentElement.clientHeight) + 950;
   }
 
   async function loadNextBatch(manual){
@@ -1369,9 +1433,8 @@ loadHome();
         if(entry.state.page > maxPages) entry.state.done = true;
 
         (data.results || []).forEach(it => {
-          if(!it || !it.id || !it.poster_path) return;
+          if(!it || !it.id || !it.poster_path || it.media_type === "person") return;
           const mType = it.media_type === "tv" || (!it.media_type && entry.bucket.type === "tv") ? "tv" : "movie";
-          if(it.media_type === "person") return;
           const key = mType + "_" + it.id;
           if(seenIds.has(key)) return;
           seenIds.add(key);
@@ -1395,7 +1458,7 @@ loadHome();
       clearSkeletons();
       if(activeChip.id === "mix") shuffle(fresh);
 
-      const grid = document.getElementById("xb27-grid");
+      const grid = wrapEl && wrapEl.querySelector("#xb27-grid");
       if(grid && fresh.length){
         const frag = document.createDocumentFragment();
         fresh.forEach(item => {
@@ -1408,7 +1471,7 @@ loadHome();
 
       const anyLeft = bucketState.some(b => !b.done);
       if(hadError && fresh.length === 0){
-        updateStatus("Network ya API limit issue — dubara try karein.", true);
+        updateStatus("Network issue — tap karke dubara load karein.", true);
       } else if(!anyLeft){
         updateStatus("Saare available titles load ho chuke hain.", false);
       } else {
@@ -1417,8 +1480,7 @@ loadHome();
 
       loading = false;
       if(anyLeft && !hadError && myToken === loadToken){
-        const needsFill = fresh.length < 6 || isSentinelVisible();
-        if(needsFill && (manual || lastAutoChain < 2)){
+        if((fresh.length < 6 || isSentinelVisible()) && (manual || lastAutoChain < 2)){
           lastAutoChain += 1;
           setTimeout(() => { if(myToken === loadToken) loadNextBatch(false); }, 180);
         }
@@ -1440,20 +1502,21 @@ loadHome();
     bucketState = found.buckets.map(() => ({ page: 1, done: false }));
     cursor = 0;
     itemsStore = [];
+    seenIds = new Set();
     lastAutoChain = 0;
 
-    const container = findHomeFeedContainer();
-    seenIds = chipId === "mix" ? seedExistingHomeIds(container) : new Set();
-
-    const grid = document.getElementById("xb27-grid");
-    if(grid) grid.innerHTML = "";
-    document.querySelectorAll(".xb27-chip").forEach(el => {
-      el.classList.toggle("act", el.dataset.chip === chipId);
-    });
+    if(wrapEl){
+      const grid = wrapEl.querySelector("#xb27-grid");
+      if(grid) grid.innerHTML = "";
+      wrapEl.querySelectorAll(".xb27-chip").forEach(el => {
+        el.classList.toggle("act", el.getAttribute("data-chip") === chipId);
+      });
+    }
     loadNextBatch(true);
   }
 
-  function bindScrollListeners(wrap){
+  function bindScrollListeners(){
+    if(!wrapEl) return;
     const onScroll = () => {
       if(loading) return;
       if(isSentinelVisible()){
@@ -1465,13 +1528,13 @@ loadHome();
       window.addEventListener("scroll", onScroll, { passive: true });
       scrollTargets.add(window);
     }
-    findScrollParents(wrap).forEach(p => {
+    findScrollParents(wrapEl).forEach(p => {
       if(!scrollTargets.has(p)){
         p.addEventListener("scroll", onScroll, { passive: true });
         scrollTargets.add(p);
       }
     });
-    const st = document.getElementById("xb27-sentinel");
+    const st = wrapEl.querySelector("#xb27-sentinel");
     if("IntersectionObserver" in window && st){
       if(observer) observer.disconnect();
       observer = new IntersectionObserver(entries => {
@@ -1479,19 +1542,15 @@ loadHome();
           lastAutoChain = 0;
           loadNextBatch(false);
         }
-      }, { root: null, rootMargin: "0px 0px 850px 0px", threshold: 0 });
+      }, { root: null, rootMargin: "0px 0px 950px 0px", threshold: 0 });
       observer.observe(st);
     }
   }
 
-  function mountEndless(){
-    if(document.getElementById("xb27-endless-wrap")) return true;
-    const container = findHomeFeedContainer();
-    if(!container) return false;
-
-    const wrap = document.createElement("section");
-    wrap.id = "xb27-endless-wrap";
-    wrap.innerHTML =
+  function buildWrap(){
+    const w = document.createElement("section");
+    w.id = "xb27-endless-wrap";
+    w.innerHTML =
       `<div class="xb27-hdr">` +
         `<div class="xb27-hdr-t">Discover More</div>` +
         `<div class="xb27-cnt" id="xb27-cnt">Loading...</div>` +
@@ -1502,107 +1561,45 @@ loadHome();
       `<div class="xb27-grid" id="xb27-grid"></div>` +
       `<div class="xb27-sentinel" id="xb27-sentinel"></div>`;
 
-    container.appendChild(wrap);
-
-    document.getElementById("xb27-chips").addEventListener("click", e => {
-      const btn = e.target.closest(".xb27-chip");
-      if(btn && btn.dataset.chip) selectChip(btn.dataset.chip);
+    w.querySelector("#xb27-chips").addEventListener("click", e => {
+      const btn = e.target && e.target.closest ? e.target.closest(".xb27-chip") : null;
+      if(btn){
+        const cid = btn.getAttribute("data-chip");
+        if(cid) selectChip(cid);
+      }
     });
 
-    function xb28Toast(msg){
-      if(typeof xbToast === "function") xbToast(msg);
-      else if(typeof window.xbToast === "function") window.xbToast(msg);
-      else {
-        let t = document.getElementById("xb28-err-toast");
-        if(!t){
-          t = document.createElement("div");
-          t.id = "xb28-err-toast";
-          t.style.cssText = "position:fixed;bottom:92px;left:12px;right:12px;background:#1f1116;border:1px solid #ff5c84;color:#fff;padding:10px 12px;border-radius:10px;font-size:12px;z-index:99999;text-align:center";
-          document.body.appendChild(t);
-        }
-        t.textContent = msg;
-        t.style.display = "block";
-        clearTimeout(t._tm);
-        t._tm = setTimeout(() => { t.style.display = "none"; }, 4500);
-      }
-    }
-
-    function xb28OpenCard(raw){
-      const mType = raw.media_type === "tv" || raw.type === "tv" ? "tv" : "movie";
-      const pPath = raw.poster_path || "";
-      const bPath = raw.backdrop_path || pPath;
-      const fullPoster = pPath.startsWith("http") ? pPath : (pPath ? "https://image.tmdb.org/t/p/w342" + pPath : "");
-      const fullBackdrop = bPath.startsWith("http") ? bPath : (bPath ? "https://image.tmdb.org/t/p/w780" + bPath : fullPoster);
-      const yr = String(raw.year || raw.release_date || raw.first_air_date || "").slice(0, 4);
-      const rt = raw.vote_average ? Number(raw.vote_average).toFixed(1) : (raw.rating || "7.0");
-      const ttl = raw.title || raw.name || "Untitled";
-
-      const item = {
-        id: raw.id,
-        tmdb_id: raw.id,
-        type: mType,
-        media_type: mType,
-        title: ttl,
-        name: ttl,
-        poster: true ? fullPoster : pPath,
-        poster_path: pPath,
-        backdrop: true ? fullBackdrop : bPath,
-        backdrop_path: bPath,
-        img: fullPoster,
-        rating: rt,
-        vote_average: Number(rt) || 7.0,
-        year: yr || "2026",
-        release_date: raw.release_date || raw.first_air_date || "",
-        first_air_date: raw.first_air_date || raw.release_date || "",
-        overview: raw.overview || "",
-        desc: raw.overview || "",
-        original_language: raw.original_language || "",
-        seasons: raw.seasons || 1
-      };
-
-      const pl = encodeURIComponent(JSON.stringify(item));
-      const fn = (typeof openItem === "function") ? openItem
-               : (typeof window.openItem === "function") ? window.openItem
-               : (typeof xbOpenTmdbItem === "function") ? xbOpenTmdbItem
-               : null;
-      if(!fn){
-        xb28Toast("openItem function nahi mila");
-        return;
-      }
-      try{
-        const ret = fn(pl);
-        if(ret && typeof ret.catch === "function"){
-          ret.catch(err => xb28Toast("Open error: " + (err && err.message ? err.message : String(err))));
-        }
-      }catch(err){
-        xb28Toast("Open error: " + (err && err.message ? err.message : String(err)));
-      }
-    }
-
-    document.getElementById("xb27-grid").addEventListener("click", e => {
+    w.querySelector("#xb27-grid").addEventListener("click", e => {
       const card = e.target && e.target.closest ? e.target.closest(".xb27-card") : null;
       if(!card) return;
       e.preventDefault();
       e.stopPropagation();
       const idx = Number(card.getAttribute("data-idx"));
       const item = itemsStore[idx];
-      if(!item){
-        xb28Toast("Card data missing at idx " + idx);
-        return;
-      }
-      xb28OpenCard(item);
+      if(item) openCardItem(item);
     });
-
-    bindScrollListeners(wrap);
-    selectChip("mix");
-    return true;
+    return w;
   }
 
-  let tries = 0;
-  const boot = setInterval(() => {
-    tries++;
-    if(mountEndless() || tries >= 25) clearInterval(boot);
-  }, 450);
+  function ensureMounted(){
+    if(wrapEl && document.body.contains(wrapEl)){
+      if(wrapEl.parentElement && wrapEl.parentElement.lastElementChild !== wrapEl){
+        wrapEl.parentElement.appendChild(wrapEl);
+      }
+      return;
+    }
+    const container = findHomeContainer();
+    if(!container) return;
+
+    const firstTime = !wrapEl;
+    if(firstTime) wrapEl = buildWrap();
+    container.appendChild(wrapEl);
+    bindScrollListeners();
+    if(firstTime) selectChip("mix");
+  }
+
+  ensureMounted();
+  setInterval(ensureMounted, 1200);
 })();
 </script>
 <!-- XBOX_V27_END -->
