@@ -20,11 +20,13 @@ import java.util.zip.GZIPInputStream
 object XboxStreamProxy {
     private data class Entry(val url: String, val headers: Map<String, String>)
 
+    private const val MANIFEST_NAME = "__manifest__.mpd"
+    private const val DEF_UA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+
     private val entries = ConcurrentHashMap<String, Entry>()
     private val pool = Executors.newCachedThreadPool()
     private var server: ServerSocket? = null
     @Volatile private var port = 0
-    private const val DEF_UA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
     @Synchronized
     private fun ensureStarted() {
@@ -42,7 +44,7 @@ object XboxStreamProxy {
         }
     }
 
-    fun register(url: String, headersJson: String): String {
+    fun register(url: String, headersJson: String, streamType: String = ""): String {
         ensureStarted()
         val id = "s" + System.currentTimeMillis() + "_" + (Math.random() * 9999).toInt()
         val hdrs = HashMap<String, String>()
@@ -53,12 +55,14 @@ object XboxStreamProxy {
         } catch (_: Exception) {}
         entries[id] = Entry(url, hdrs)
         if (entries.size > 40) entries.keys.take(15).forEach { entries.remove(it) }
+
         val low = url.lowercase()
-        if (low.contains(".mpd") || low.contains("/dash")) {
+        val stLow = streamType.lowercase()
+        if (stLow.contains("dash") || stLow.contains("mpd") || low.contains(".mpd") || low.contains("/dash")) {
             val baseDir = url.substringBefore("?").substringBeforeLast("/") + "/"
-            return "http://127.0.0.1:$port/dash/$id/${encUrl(baseDir)}/__manifest__.mpd"
+            return "http://127.0.0.1:$port/dash/$id/${encUrl(baseDir)}/$MANIFEST_NAME"
         }
-        val ext = if (low.contains("m3u8") || low.contains("hls")) ".m3u8" else ".bin"
+        val ext = if (stLow.contains("hls") || low.contains("m3u8") || low.contains("hls")) ".m3u8" else ".mp4"
         return "http://127.0.0.1:$port/play/$id$ext"
     }
 
@@ -102,16 +106,18 @@ object XboxStreamProxy {
 
             val out = sock.getOutputStream()
             if (method == "OPTIONS") {
-                out.write("HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                out.write("HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Max-Age: 86400\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
                 out.flush(); return
             }
 
             var id = ""
             var targetUrl = ""
+            var isSegReq = false
             if (path.startsWith("/play/")) {
                 id = path.removePrefix("/play/").substringBefore(".").substringBefore("?")
                 targetUrl = entries[id]?.url ?: ""
             } else if (path.startsWith("/seg?")) {
+                isSegReq = true
                 val q = path.substringAfter("?").split("&").associate {
                     val kv = it.split("=", limit = 2)
                     kv[0] to (if (kv.size > 1) kv[1] else "")
@@ -126,11 +132,12 @@ object XboxStreamProxy {
                     id = rest.substring(0, s1)
                     val encBase = rest.substring(s1 + 1, s2)
                     val rel = rest.substring(s2 + 1)
-                    targetUrl = if (rel == "__manifest__.mpd") {
-                        entries[id]?.url ?: ""
+                    if (rel.substringBefore("?") == MANIFEST_NAME) {
+                        targetUrl = entries[id]?.url ?: ""
                     } else {
+                        isSegReq = true
                         val base = try { decUrl(encBase) } catch (_: Exception) { "" }
-                        if (base.isNotEmpty()) resolveRel(base, rel) else ""
+                        targetUrl = if (base.isNotEmpty()) resolveRel(base, rel) else ""
                     }
                 }
             }
@@ -162,12 +169,13 @@ object XboxStreamProxy {
             val code = conn.responseCode
             if (code !in 200..299 && code != 206) { writeErr(out, code); return }
 
-            val ct = conn.contentType ?: "application/octet-stream"
+            var ct = conn.contentType ?: "application/octet-stream"
             val finalUrl = conn.url.toString()
+            val finalDir = finalUrl.substringBefore("?").substringBeforeLast("/") + "/"
             val isGzip = conn.contentEncoding?.equals("gzip", true) == true
 
             if (method == "HEAD") {
-                val hb = StringBuilder("HTTP/1.1 $code OK\r\nContent-Type: $ct\r\nAccess-Control-Allow-Origin: *\r\nAccept-Ranges: bytes\r\n")
+                val hb = StringBuilder("HTTP/1.1 $code OK\r\nContent-Type: $ct\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: Content-Length, Content-Range, Content-Type\r\nAccept-Ranges: bytes\r\n")
                 if (!isGzip) conn.getHeaderField("Content-Length")?.let { hb.append("Content-Length: $it\r\n") }
                 hb.append("Connection: close\r\n\r\n")
                 out.write(hb.toString().toByteArray()); out.flush(); return
@@ -184,17 +192,17 @@ object XboxStreamProxy {
             }
             val headStr = String(headBuf, 0, headLen, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\t', '\r', '\n')
 
-            // Auto-detect HLS playlist by actual body bytes (even if disguised as .jpg / .txt!)
+            // 1. HLS Playlist Rewrite (works even if disguised as image/text)
             if (headStr.startsWith("#EXTM3U") || headStr.startsWith("#EXT-X-")) {
                 val txt = String(readRest(headBuf, headLen, inp), Charsets.UTF_8)
-                val uriRx = Regex("""URI="([^"]+)"""")
+                val uriRx = Regex("URI=\"([^\"]+)\"")
                 val sb = StringBuilder()
                 for (line in txt.lines()) {
                     val tr = line.trim(); if (tr.isEmpty()) continue
                     if (tr.startsWith("#")) {
                         val rw = uriRx.replace(tr) { m ->
                             val abs = resolveRel(finalUrl, m.groupValues[1])
-                            """URI="http://127.0.0.1:$port/seg?id=$id&u=${encUrl(abs)}""""
+                            "URI=\"http://127.0.0.1:$port/seg?id=$id&u=${encUrl(abs)}\""
                         }
                         sb.append(rw).append("\n")
                     } else {
@@ -207,15 +215,34 @@ object XboxStreamProxy {
                 out.write(hdr.toByteArray()); out.write(bytes); out.flush(); return
             }
 
-            // Auto-detect DASH MPD manifest
+            // 2. DASH MPD Rewrite (BaseURL injection + absolute template URL proxy)
             if (headStr.startsWith("<?xml") || headStr.startsWith("<MPD")) {
                 val txt = String(readRest(headBuf, headLen, inp), Charsets.UTF_8)
-                if (txt.contains("<MPD")) {
-                    val baseRx = Regex("""<BaseURL>([^<]+)</BaseURL>""")
-                    val rw = baseRx.replace(txt) { m ->
+                if (txt.contains("<MPD", ignoreCase = true)) {
+                    val baseRx = Regex("<BaseURL[^>]*>([^<]+)</BaseURL>", RegexOption.IGNORE_CASE)
+                    var rw = baseRx.replace(txt) { m ->
                         val orig = m.groupValues[1].trim()
                         val abs = resolveRel(finalUrl, orig).let { if (it.endsWith("/")) it else "$it/" }
                         "<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(abs)}/</BaseURL>"
+                    }
+                    val attrRx = Regex("\\b(initialization|media|sourceURL)=\"(https?://[^\"]+)\"")
+                    rw = attrRx.replace(rw) { m ->
+                        val attr = m.groupValues[1]
+                        val u = m.groupValues[2]
+                        if (u.startsWith("http://127.0.0.1")) {
+                            m.value
+                        } else {
+                            val dir = u.substringBefore("?").substringBeforeLast("/") + "/"
+                            if (u.startsWith(dir)) {
+                                val tail = u.substring(dir.length)
+                                "$attr=\"http://127.0.0.1:$port/dash/$id/${encUrl(dir)}/$tail\""
+                            } else m.value
+                        }
+                    }
+                    if (!rw.contains("<BaseURL", ignoreCase = true)) {
+                        rw = Regex("<MPD\\b[^>]*>", RegexOption.IGNORE_CASE).replaceFirst(rw) { m ->
+                            m.value + "\n<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(finalDir)}/</BaseURL>"
+                        }
                     }
                     val bytes = rw.toByteArray(Charsets.UTF_8)
                     val hdr = "HTTP/1.1 200 OK\r\nContent-Type: application/dash+xml\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
@@ -223,9 +250,12 @@ object XboxStreamProxy {
                 }
             }
 
-            // Raw binary stream (.ts, .m4s, .mp4, .key)
+            // 3. Raw Media Segments / MP4
+            if (isSegReq && (ct.startsWith("image/", true) || ct.startsWith("text/", true))) {
+                ct = "application/octet-stream"
+            }
             val statusTxt = if (code == 206) "Partial Content" else "OK"
-            val hb = StringBuilder("HTTP/1.1 $code $statusTxt\r\nContent-Type: $ct\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: Content-Length, Content-Range\r\nAccept-Ranges: bytes\r\n")
+            val hb = StringBuilder("HTTP/1.1 $code $statusTxt\r\nContent-Type: $ct\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: Content-Length, Content-Range, Content-Type\r\nAccept-Ranges: bytes\r\n")
             if (!isGzip) {
                 conn.getHeaderField("Content-Range")?.let { hb.append("Content-Range: $it\r\n") }
                 conn.getHeaderField("Content-Length")?.let { hb.append("Content-Length: $it\r\n") }

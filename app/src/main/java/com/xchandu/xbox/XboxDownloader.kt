@@ -67,7 +67,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         private var lastNotifMs = 0L
 
         private val skipHosts = listOf(
-            "themoviedb.org", "tmdb.org", "gstatic.com", "googleapis.com",
+            "127.0.0.1", "localhost", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com", "themoviedb.org", "tmdb.org", "gstatic.com", "googleapis.com",
             "google-analytics", "doubleclick", "googletagmanager", "cloudflareinsights",
             "fonts.google", "facebook.com", "eporner.com", "youtube.com", "clarity.ms"
         )
@@ -334,6 +334,10 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
 
     @Volatile private var currentBoostPct = 0
     private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    @JavascriptInterface
+    fun getProxyStreamUrlTyped(url: String, headersJson: String, streamType: String): String =
+        XboxStreamProxy.register(url, headersJson, streamType)
 
     @JavascriptInterface
     fun getProxyStreamUrl(url: String, headersJson: String): String =
