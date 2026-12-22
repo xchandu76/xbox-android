@@ -1,6 +1,10 @@
 package com.xchandu.xbox
 
 import android.content.Context
+import android.provider.Settings
+import android.media.audiofx.LoudnessEnhancer
+import android.media.AudioManager
+import android.app.Activity
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -44,7 +48,9 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         @Volatile var pct: Int = 1,
         @Volatile var status: String = "Connecting...",
         @Volatile var paused: Boolean = false,
-        @Volatile var cancelled: Boolean = false
+        @Volatile var cancelled: Boolean = false,
+        val posterUrl: String = "",
+        @Volatile var savedPosterPath: String = ""
     )
 
     companion object {
@@ -316,12 +322,109 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 val out = JSONArray()
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    if (o.optString("url") != fileUrl) out.put(o)
+                    if (o.optString("url") != fileUrl) out.put(o) else { val pp = o.optString("poster", "").removePrefix("file://"); if (pp.isNotEmpty()) try { File(pp).delete() } catch (_: Exception) {} }
                 }
                 f.writeText(out.toString())
             }
             true
         } catch (_: Exception) { false }
+    }
+
+    @Volatile private var currentBoostPct = 0
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+
+    @JavascriptInterface
+    fun getBrightness(): Float {
+        val act = ctx as? Activity ?: return 0.5f
+        val cur = act.window.attributes.screenBrightness
+        if (cur in 0f..1f) return cur
+        return try {
+            val sys = Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
+            (sys / 255f).coerceIn(0.05f, 1f)
+        } catch (_: Exception) { 0.5f }
+    }
+
+    @JavascriptInterface
+    fun setBrightness(level: Float) {
+        val act = ctx as? Activity ?: return
+        val clamped = level.coerceIn(0.02f, 1.0f)
+        act.runOnUiThread {
+            try {
+                val lp = act.window.attributes
+                lp.screenBrightness = clamped
+                act.window.attributes = lp
+            } catch (_: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
+    fun getVolumePercent(): Int {
+        return try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val basePct = ((cur * 100f) / max).toInt().coerceIn(0, 100)
+            if (basePct >= 100 && currentBoostPct > 0) 100 + currentBoostPct else basePct
+        } catch (_: Exception) { 50 }
+    }
+
+    @JavascriptInterface
+    fun setVolumePercent(pct: Int) {
+        val clamped = pct.coerceIn(0, 200)
+        try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            if (clamped <= 100) {
+                currentBoostPct = 0
+                val target = Math.round((clamped / 100f) * max).coerceIn(0, max)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                applyLoudnessBoost(0)
+            } else {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0)
+                currentBoostPct = clamped - 100
+                applyLoudnessBoost(currentBoostPct)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun applyLoudnessBoost(extraPct: Int) {
+        try {
+            if (extraPct <= 0) {
+                loudnessEnhancer?.setTargetGain(0)
+                loudnessEnhancer?.enabled = false
+                return
+            }
+            if (loudnessEnhancer == null) loudnessEnhancer = LoudnessEnhancer(0)
+            loudnessEnhancer?.setTargetGain(extraPct * 12)
+            loudnessEnhancer?.enabled = true
+        } catch (_: Exception) {}
+    }
+
+    @JavascriptInterface
+    fun startDownloadWithPoster(url: String, title: String, posterUrl: String, headersJson: String) {
+        val id = "dl_" + System.currentTimeMillis()
+        val cleanTitle = title.trim().ifEmpty { "Xbox_Video" }
+        val task = DownloadTask(id, url, cleanTitle, headersJson, posterUrl = posterUrl.trim())
+        tasks[id] = task
+        taskOrder.add(0, id)
+        runDownload(task)
+    }
+
+    private fun downloadPosterToFolder(posterUrl: String, safe: String): String {
+        if (!posterUrl.startsWith("http")) return ""
+        return try {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
+            if (!dir.exists()) dir.mkdirs()
+            val out = File(dir, "${safe}_poster.jpg")
+            val c = (URL(posterUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true; connectTimeout = 8000; readTimeout = 8000
+            }
+            if (c.responseCode in 200..299) {
+                c.inputStream.use { i -> FileOutputStream(out).use { o -> i.copyTo(o) } }
+                c.disconnect()
+                "file://${out.absolutePath}"
+            } else { c.disconnect(); "" }
+        } catch (_: Exception) { "" }
     }
 
     @JavascriptInterface
@@ -356,6 +459,9 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         thread {
             try {
                 checkState(task)
+                if (task.posterUrl.isNotEmpty() && task.savedPosterPath.isEmpty()) {
+                    task.savedPosterPath = downloadPosterToFolder(task.posterUrl, safe)
+                }
                 val conn = openConn(task.url, hdrs)
                 val ct = (conn.contentType ?: "").lowercase()
                 val rawIn = conn.inputStream
@@ -449,7 +555,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                     }
                 }
             }
-            saveMeta(task.title, "file://${out.absolutePath}", "${out.length() / 1048576} MB • MP4")
+            saveMeta(task.title, "file://${out.absolutePath}", "${out.length() / 1048576} MB • MP4", task.savedPosterPath)
             tasks.remove(task.id); taskOrder.remove(task.id)
             sendProgress(task, 100, "Done", "done", forceNotif = true)
         } catch (e: Exception) {
@@ -508,7 +614,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 vFile.copyTo(outFile, overwrite = true)
             }
 
-            saveMeta(task.title, "file://${outFile.absolutePath}", "${outFile.length() / 1048576} MB • MP4 HD")
+            saveMeta(task.title, "file://${outFile.absolutePath}", "${outFile.length() / 1048576} MB • MP4 HD", task.savedPosterPath)
             tasks.remove(task.id); taskOrder.remove(task.id)
             sendProgress(task, 100, "Done", "done", forceNotif = true)
         } finally {
@@ -766,7 +872,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 }
             }
             val m3u = File(dir, "index.m3u8"); m3u.writeText(local.toString())
-            saveMeta(task.title, "file://${m3u.absolutePath}", "${bytes / 1048576} MB • Offline HD")
+            saveMeta(task.title, "file://${m3u.absolutePath}", "${bytes / 1048576} MB • Offline HD", task.savedPosterPath)
             tasks.remove(task.id); taskOrder.remove(task.id)
             sendProgress(task, 100, "Done", "done", forceNotif = true)
         } catch (e: Exception) {
@@ -775,10 +881,10 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         }
     }
 
-    private fun saveMeta(title: String, url: String, info: String) {
+    private fun saveMeta(title: String, url: String, info: String, poster: String = "") {
         val f = File(ctx.filesDir, "xbox_offline.json")
         val arr = if (f.exists()) JSONArray(f.readText()) else JSONArray()
-        val out = JSONArray().apply { put(JSONObject().apply { put("name", title); put("url", url); put("size_mb", info) }) }
+        val out = JSONArray().apply { put(JSONObject().apply { put("name", title); put("url", url); put("size_mb", info); if (poster.isNotEmpty()) put("poster", poster) }) }
         for (i in 0 until arr.length()) out.put(arr.get(i))
         f.writeText(out.toString())
     }

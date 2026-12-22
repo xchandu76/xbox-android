@@ -259,34 +259,57 @@ body,#modal,#rank-modal,.topbar,.hero-mb{background:#000000!important}
 </style>
 <!-- XBOX_V27_CSS_END -->
 
-<!-- XBOX_V31_CSS_START -->
+
+
+<!-- XBOX_V32_CSS_START -->
 <style>
-#xb31-panel{padding:8px 0 100px;color:#fff}
-.xb31-sec-h{font-size:12px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.6px;margin:10px 2px 8px}
-.xb31-card{background:#151923;border:1px solid #232a3a;border-radius:12px;padding:12px;margin-bottom:10px}
-.xb31-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.xb31-ttl{font-size:14px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.xb31-st{font-size:11.5px;font-weight:700;color:#00E676;white-space:nowrap}
-.xb31-st.paused{color:#fbbf24}
-.xb31-st.failed{color:#ff5c84}
-.xb31-bar-bg{width:100%;height:6px;background:#252c3d;border-radius:6px;overflow:hidden;margin:9px 0 10px}
-.xb31-bar{height:100%;background:#00E676;border-radius:6px;transition:width .25s ease}
-.xb31-bar.paused{background:#fbbf24}
-.xb31-bar.failed{background:#ff5c84}
-.xb31-btns{display:flex;justify-content:flex-end;gap:8px}
-.xb31-btn{border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
-.xb31-btn.prim{background:#00E676;color:#07110d}
-.xb31-btn.sec{background:#232a3a;color:#e2e8f0}
-.xb31-btn.del{background:#2a1820;color:#ff5c84;border:1px solid rgba(255,92,132,.3)}
-.xb31-meta{font-size:11.5px;color:#9ca3af;margin-top:3px}
-#xb31-player-modal{position:fixed;inset:0;background:#000;z-index:999999;display:none;flex-direction:column}
-#xb31-player-modal.open{display:flex}
-.xb31-pbar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#0f1115;border-bottom:1px solid #1f2533}
-.xb31-pttl{font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px}
-.xb31-pclose{background:#232a3a;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700}
-#xb31-video{width:100%;flex:1;background:#000;object-fit:contain}
+/* Downloads: Unified Active & Poster Offline Cards */
+#xb32-active-box{padding:2px 12px 6px}
+.xb32-sec-h{font-size:11.5px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.6px;margin:8px 2px}
+.xb32-card{background:#141821;border:1px solid #222938;border-radius:12px;padding:11px;margin-bottom:10px}
+.xb32-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.xb32-ttl{font-size:14px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.xb32-st{font-size:11px;font-weight:700;color:#00E676;white-space:nowrap}
+.xb32-st.paused{color:#fbbf24}
+.xb32-st.failed{color:#ff5c84}
+.xb32-bar-bg{width:100%;height:5px;background:#242b3c;border-radius:5px;overflow:hidden;margin:8px 0 9px}
+.xb32-bar{height:100%;background:#00E676;border-radius:5px;transition:width .2s}
+.xb32-bar.paused{background:#fbbf24}
+.xb32-bar.failed{background:#ff5c84}
+.xb32-btns{display:flex;justify-content:flex-end;gap:8px}
+.xb32-btn{border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.xb32-btn.prim{background:#00E676;color:#07110d}
+.xb32-btn.sec{background:#232a3a;color:#e2e8f0}
+.xb32-btn.del{background:#2a1820;color:#ff5c84;border:1px solid rgba(255,92,132,.3)}
+.xb32-off-card{display:flex;align-items:center;gap:11px;background:#141821;border:1px solid #222938;border-radius:12px;padding:9px;margin-bottom:10px;cursor:pointer}
+.xb32-off-thumb{width:54px;height:76px;border-radius:8px;overflow:hidden;background:#0c0f15;border:1px solid #262e40;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#00E676;font-weight:900;font-size:20px}
+.xb32-off-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.xb32-off-info{flex:1;min-width:0}
+.xb32-off-name{font-size:14px;font-weight:700;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xb32-off-meta{font-size:11.5px;color:#00E676;margin-top:4px;font-weight:600}
+.xb32-off-acts{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.xb32-ico{width:36px;height:36px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer}
+.xb32-ico.play{background:#00E676;color:#07110d;font-weight:900}
+.xb32-ico.del{background:#281720;color:#ff5c84;border:1px solid rgba(255,92,132,.3)}
+
+/* Portrait Player ONLY (Landscape untouched!) */
+body:not(.land-mode) #modal{padding-top:max(32px,env(safe-area-inset-top)) !important;box-sizing:border-box !important;background:#000 !important}
+body.land-mode #modal{padding-top:0 !important}
+body:not(.land-mode) #mb-lbtn{top:43% !important;left:8px !important;transform:translateY(-50%) !important;width:32px !important;height:32px !important;font-size:13px !important}
+.xb32-hide-lbtn{opacity:0 !important;pointer-events:none !important;transition:opacity .2s}
+
+/* Swipe Brightness & 200% Volume HUD (Works in Landscape + Portrait) */
+#xb32-hud{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(12,15,22,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;min-width:118px;display:none;flex-direction:column;align-items:center;gap:7px;z-index:99999;pointer-events:none;backdrop-filter:blur(6px)}
+#xb32-hud.show{display:flex}
+.xb32-hud-ico{font-size:20px;line-height:1}
+.xb32-hud-lbl{font-size:13px;font-weight:800;color:#fff;letter-spacing:.3px}
+.xb32-hud-lbl.boost{color:#fbbf24}
+.xb32-hud-track{width:96px;height:6px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden;position:relative}
+.xb32-hud-fill{height:100%;width:50%;background:#00E676;border-radius:6px;transition:width .05s linear}
+.xb32-hud-fill.boost{background:linear-gradient(90deg,#00E676 50%,#fbbf24 100%)}
+.xb32-hud-sub{font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase}
 </style>
-<!-- XBOX_V31_CSS_END -->
+<!-- XBOX_V32_CSS_END -->
 
 </head><body>
 <div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
@@ -1633,44 +1656,50 @@ loadHome();
 </script>
 <!-- XBOX_V27_END -->
 
-<!-- XBOX_V31_START -->
+
+
+<!-- XBOX_V32_START -->
 <script>
 (function(){
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
   const activeMap = new Map();
+  let offCache = [];
 
-  window._xb31LastMeta = { title: "", isTv: false };
-  if(typeof openItem === "function" && !openItem._xb31Wrapped){
-    const origOpenItem = openItem;
+  // 1. Track real Title + Poster whenever an item opens
+  window._xb32Meta = { title: "", isTv: false, poster: "" };
+  function normPoster(it){
+    if(!it) return "";
+    const p = it.poster || it.img || it.poster_path || it.backdrop || it.backdrop_path || "";
+    if(!p) return "";
+    return p.startsWith("http") || p.startsWith("file://") ? p : ("https://image.tmdb.org/t/p/w342" + p);
+  }
+  if(typeof openItem === "function" && !openItem._xb32Wrapped){
+    const origOpen = openItem;
     window.openItem = async function(enc){
       try{
         const it = JSON.parse(decodeURIComponent(enc));
-        window._xb31LastMeta = {
+        window._xb32Meta = {
           title: (it.title || it.name || "").trim(),
-          isTv: (it.media_type === "tv" || it.type === "tv")
+          isTv: (it.media_type === "tv" || it.type === "tv"),
+          poster: normPoster(it)
         };
       }catch(e){}
-      return origOpenItem.apply(this, arguments);
+      return origOpen.apply(this, arguments);
     };
-    window.openItem._xb31Wrapped = true;
+    window.openItem._xb32Wrapped = true;
   }
 
-  function getRealTitle(){
-    let nm = "", isTv = false;
+  function getRealMeta(){
+    let nm = "", isTv = false, poster = "";
     try{
       if(typeof cur !== "undefined" && cur){
         nm = (cur.title || cur.name || "").trim();
         isTv = (cur.media_type === "tv" || cur.type === "tv");
+        poster = normPoster(cur);
       }
     }catch(e){}
-    if(!nm && window._xb31LastMeta && window._xb31LastMeta.title){
-      nm = window._xb31LastMeta.title;
-      isTv = window._xb31LastMeta.isTv;
-    }
-    if(!nm){
-      const el = document.querySelector("#d-title, #detail-title, .d-title, .detail-title");
-      if(el) nm = (el.textContent || "").trim();
-    }
+    if(!nm && window._xb32Meta.title){ nm = window._xb32Meta.title; isTv = window._xb32Meta.isTv; }
+    if(!poster && window._xb32Meta.poster) poster = window._xb32Meta.poster;
     if(!nm) nm = "Xbox_Video";
     if(isTv){
       let sn = 1, ep = 1;
@@ -1678,151 +1707,312 @@ loadHome();
       try{ if(typeof curEp !== "undefined" && curEp) ep = curEp; }catch(e){}
       if(!/S\d+E\d+/i.test(nm)) nm += ` S${sn}E${ep}`;
     }
-    return nm;
+    return { title: nm, poster };
   }
 
+  // Override Download Start to pass BOTH real Title + Poster URL
   window.xb25StartDl = function(idx){
     if(!window.XboxDL) return;
     const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
     const st = arr[idx]; if(!st) return;
-    const nm = getRealTitle();
+    const meta = getRealMeta();
     const hdrStr = JSON.stringify(st.headers || {});
-    if(XboxDL.startDownloadJson) XboxDL.startDownloadJson(st.url, nm, hdrStr);
-    else XboxDL.startDownload(st.url, nm, "", "");
+    if(XboxDL.startDownloadWithPoster) XboxDL.startDownloadWithPoster(st.url, meta.title, meta.poster, hdrStr);
+    else if(XboxDL.startDownloadJson) XboxDL.startDownloadJson(st.url, meta.title, hdrStr);
+    else XboxDL.startDownload(st.url, meta.title, "", "");
     const sh = document.getElementById("xb23-dl-sheet");
     if(sh) sh.classList.remove("open");
-    if(window.xbToast) xbToast("Downloading: " + nm);
+    if(window.xbToast) xbToast("Downloading: " + meta.title);
   };
 
-  function findDlHost(){
-    const ids = ["dl-local", "dl-list", "dl-body", "tab-downloads", "page-downloads", "downloads-view"];
-    for(const id of ids){
-      const el = document.getElementById(id);
-      if(el) return el;
+  // 2. Unified Downloads UI (Active box BELOW header + Poster Cards in #local-list)
+  function ensureActiveBox(){
+    let box = document.getElementById("xb32-active-box");
+    if(box && document.body.contains(box)) return box;
+    const localList = document.getElementById("local-list");
+    if(!localList || !localList.parentElement) return null;
+    box = document.createElement("div");
+    box.id = "xb32-active-box";
+    localList.parentElement.insertBefore(box, localList);
+    return box;
+  }
+
+  function renderActiveBox(){
+    const box = ensureActiveBox();
+    if(!box) return;
+    const arr = Array.from(activeMap.values());
+    if(!arr.length){ box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="xb32-sec-h">Downloading (${arr.length})</div>` +
+      arr.map(d => {
+        const stCls = d.state === "paused" ? "paused" : (d.state === "failed" ? "failed" : "");
+        const pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
+        const actBtn = d.state === "paused"
+          ? `<button class="xb32-btn prim" onclick="xb32Resume('${esc(d.id)}')">▶ Resume</button>`
+          : d.state === "failed"
+          ? `<button class="xb32-btn prim" onclick="xb32Retry('${esc(d.id)}')">↻ Retry</button>`
+          : `<button class="xb32-btn sec" onclick="xb32Pause('${esc(d.id)}')">⏸ Pause</button>`;
+        return `<div class="xb32-card">` +
+          `<div class="xb32-top"><div class="xb32-ttl">${esc(d.title)}</div><div class="xb32-st ${stCls}">${esc(d.status)}</div></div>` +
+          `<div class="xb32-bar-bg"><div class="xb32-bar ${stCls}" style="width:${pct}%"></div></div>` +
+          `<div class="xb32-btns">${actBtn}<button class="xb32-btn del" onclick="xb32Cancel('${esc(d.id)}')">✕ Cancel</button></div>` +
+        `</div>`;
+      }).join("");
+  }
+
+  function findHistoryPoster(name){
+    try{
+      const low = String(name || "").toLowerCase().replace(/s\d+e\d+/i, "").trim();
+      const hist = JSON.parse(localStorage.getItem("xb_history") || "[]");
+      const hit = hist.find(h => h && h.title && low.includes(String(h.title).toLowerCase().trim()));
+      return hit ? (hit.img || hit.poster || "") : "";
+    }catch(e){ return ""; }
+  }
+
+  function renderUnifiedOfflineList(){
+    const box = document.getElementById("local-list");
+    if(!box) return;
+    const seen = new Set();
+    const list = [];
+
+    try{
+      if(window.XboxDL && XboxDL.getOfflineList){
+        JSON.parse(XboxDL.getOfflineList() || "[]").forEach(it => {
+          if(!it || !it.url) return;
+          const k = it.url.replace(/^file:\/\//, "");
+          if(seen.has(k)) return;
+          seen.add(k);
+          list.push({ name: it.name || "Video", url: it.url, size: it.size_mb || "Offline HD", poster: it.poster || findHistoryPoster(it.name) });
+        });
+      }
+    }catch(e){}
+
+    try{
+      if(window.XboxBridge && XboxBridge.getLocalVideos){
+        JSON.parse(XboxBridge.getLocalVideos() || "[]").forEach(it => {
+          const u = it.url || (it.path ? "file://" + it.path : "");
+          if(!u) return;
+          const k = u.replace(/^file:\/\//, "");
+          if(seen.has(k)) return;
+          seen.add(k);
+          const nm = (it.name || "Video").replace(/\.(mp4|mkv|webm)$/i, "").replace(/_/g, " ");
+          const sz = it.size_mb ? (String(it.size_mb).includes("MB") ? it.size_mb : it.size_mb + " MB") : "Local Video";
+          list.push({ name: nm, url: u, size: sz, poster: findHistoryPoster(nm) });
+        });
+      }
+    }catch(e){}
+
+    offCache = list;
+    if(!list.length){
+      box.innerHTML = `<div style="padding:26px 14px;text-align:center;color:#64748b;font-size:13px">No downloaded movies or series yet.</div>`;
+      return;
     }
-    let anchor = null;
-    document.querySelectorAll("div,p,span").forEach(el => {
-      if(anchor) return;
-      const t = (el.textContent || "").trim();
-      if(t.includes("No MP4/MKV videos in Phone Downloads")) anchor = el.parentElement;
-    });
-    return anchor;
+
+    box.innerHTML = list.map((it, i) => {
+      const thumb = it.poster
+        ? `<img src="${esc(it.poster)}" onerror="this.parentNode.innerHTML='X'" alt="">`
+        : `X`;
+      return `<div class="xb32-off-card" onclick="xb32PlayCustom(${i})">` +
+        `<div class="xb32-off-thumb">${thumb}</div>` +
+        `<div class="xb32-off-info">` +
+          `<div class="xb32-off-name">${esc(it.name)}</div>` +
+          `<div class="xb32-off-meta">${esc(it.size)}</div>` +
+        `</div>` +
+        `<div class="xb32-off-acts">` +
+          `<button class="xb32-ico play" onclick="event.stopPropagation();xb32PlayCustom(${i})">▶</button>` +
+          `<button class="xb32-ico del" onclick="event.stopPropagation();xb32DeleteOff(${i})">🗑</button>` +
+        `</div>` +
+      `</div>`;
+    }).join("");
   }
 
-  function ensureDlPanel(){
-    let panel = document.getElementById("xb31-panel");
-    if(panel && document.body.contains(panel)) return panel;
-    const host = findDlHost();
-    if(!host) return null;
-    panel = document.createElement("div");
-    panel.id = "xb31-panel";
-    panel.innerHTML = `<div id="xb31-active-box"></div><div id="xb31-offline-box"></div>`;
-    host.prepend(panel);
-    return panel;
-  }
-
-  function hideLegacyDuplicates(hasItems){
-    const host = findDlHost();
-    if(!host) return;
-    host.querySelectorAll("div,p").forEach(el => {
-      if(el.closest("#xb31-panel")) return;
-      const t = (el.textContent || "").trim();
-      if(t.includes("No MP4/MKV videos in Phone Downloads")) el.style.display = hasItems ? "none" : "";
-      if(el.id && el.id.startsWith("dl_")) el.style.display = "none";
-    });
-  }
-  function renderDownloadsUI(){
-    const panel = ensureDlPanel();
-    if(!panel) return;
-    const actBox = panel.querySelector("#xb31-active-box");
-    const offBox = panel.querySelector("#xb31-offline-box");
-    const activeArr = Array.from(activeMap.values());
-
-    if(activeArr.length){
-      actBox.innerHTML = `<div class="xb31-sec-h">Active Downloads (${activeArr.length})</div>` +
-        activeArr.map(d => {
-          const stCls = d.state === "paused" ? "paused" : (d.state === "failed" ? "failed" : "");
-          const pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
-          const actBtn = d.state === "paused"
-            ? `<button class="xb31-btn prim" onclick="xb31Resume('${esc(d.id)}')">▶ Resume</button>`
-            : d.state === "failed"
-            ? `<button class="xb31-btn prim" onclick="xb31Retry('${esc(d.id)}')">↻ Retry</button>`
-            : `<button class="xb31-btn sec" onclick="xb31Pause('${esc(d.id)}')">⏸ Pause</button>`;
-          return `<div class="xb31-card">` +
-            `<div class="xb31-top"><div class="xb31-ttl">${esc(d.title)}</div><div class="xb31-st ${stCls}">${esc(d.status)}</div></div>` +
-            `<div class="xb31-bar-bg"><div class="xb31-bar ${stCls}" style="width:${pct}%"></div></div>` +
-            `<div class="xb31-btns">${actBtn}<button class="xb31-btn del" onclick="xb31Cancel('${esc(d.id)}')">✕ Cancel</button></div>` +
-          `</div>`;
-        }).join("");
-    } else { actBox.innerHTML = ""; }
-
-    let offline = [];
-    try{ if(window.XboxDL && XboxDL.getOfflineList) offline = JSON.parse(XboxDL.getOfflineList() || "[]"); }catch(e){}
-
-    if(offline.length){
-      offBox.innerHTML = `<div class="xb31-sec-h">Offline Ready (${offline.length})</div>` +
-        offline.map((it, i) =>
-          `<div class="xb31-card">` +
-            `<div class="xb31-top"><div class="xb31-ttl">${esc(it.name || "Video")}</div></div>` +
-            `<div class="xb31-meta">${esc(it.size_mb || "Offline Video")}</div>` +
-            `<div class="xb31-btns" style="margin-top:10px">` +
-              `<button class="xb31-btn prim" onclick="xb31PlayOffline(${i})">▶ Play Offline</button>` +
-              `<button class="xb31-btn del" onclick="xb31DeleteOffline(${i})">🗑 Delete</button>` +
-            `</div>` +
-          `</div>`
-        ).join("");
-    } else { offBox.innerHTML = ""; }
-    hideLegacyDuplicates(activeArr.length > 0 || offline.length > 0);
-  }
-
-  window.xb31Pause = id => { if(window.XboxDL && XboxDL.pauseDownload) XboxDL.pauseDownload(id); };
-  window.xb31Resume = id => { if(window.XboxDL && XboxDL.resumeDownload) XboxDL.resumeDownload(id); };
-  window.xb31Retry = id => { if(window.XboxDL && XboxDL.retryDownload) XboxDL.retryDownload(id); };
-  window.xb31Cancel = id => { if(window.XboxDL && XboxDL.cancelDownload) XboxDL.cancelDownload(id); activeMap.delete(id); renderDownloadsUI(); };
-
-  function ensurePlayerModal(){
-    let m = document.getElementById("xb31-player-modal");
-    if(m) return m;
-    m = document.createElement("div");
-    m.id = "xb31-player-modal";
-    m.innerHTML = `<div class="xb31-pbar"><div class="xb31-pttl" id="xb31-pttl">Offline Video</div><button class="xb31-pclose" id="xb31-pclose">✕ Close</button></div><video id="xb31-video" controls playsinline autoplay></video>`;
-    document.body.appendChild(m);
-    m.querySelector("#xb31-pclose").onclick = () => {
-      const v = document.getElementById("xb31-video");
-      if(v){ v.pause(); v.removeAttribute("src"); v.load(); }
-      m.classList.remove("open");
-    };
-    return m;
-  }
-
-  window.xb31PlayOffline = function(idx){
-    if(!window.XboxDL) return;
-    const it = (JSON.parse(XboxDL.getOfflineList() || "[]"))[idx];
+  // Always play offline videos in YOUR custom Xbox player (playDirect)
+  window.xb32PlayCustom = function(i){
+    const it = offCache[i];
     if(!it || !it.url) return;
-    const m = ensurePlayerModal();
-    document.getElementById("xb31-pttl").textContent = it.name || "Offline Video";
-    const v = document.getElementById("xb31-video");
-    v.src = it.url; m.classList.add("open"); v.play().catch(()=>{});
+    if(typeof playDirect === "function") playDirect(it.name, it.url);
+    else if(typeof window.playDirect === "function") window.playDirect(it.name, it.url);
+    setTimeout(() => {
+      try{ if(typeof renderForYou === "function") renderForYou(); }catch(e){}
+    }, 150);
   };
 
-  window.xb31DeleteOffline = function(idx){
-    if(!window.XboxDL || !XboxDL.deleteOffline) return;
-    const it = (JSON.parse(XboxDL.getOfflineList() || "[]"))[idx];
-    if(!it || !confirm("Delete \"" + (it.name || "this video") + "\" from phone?")) return;
-    XboxDL.deleteOffline(it.url);
+  window.xb32DeleteOff = function(i){
+    const it = offCache[i];
+    if(!it || !confirm('Delete "' + it.name + '" from phone?')) return;
+    if(window.XboxDL && XboxDL.deleteOffline) XboxDL.deleteOffline(it.url);
     if(window.xbToast) xbToast("Deleted!");
-    renderDownloadsUI();
+    renderUnifiedOfflineList();
   };
+
+  window.xb32Pause = id => { if(window.XboxDL && XboxDL.pauseDownload) XboxDL.pauseDownload(id); };
+  window.xb32Resume = id => { if(window.XboxDL && XboxDL.resumeDownload) XboxDL.resumeDownload(id); };
+  window.xb32Retry = id => { if(window.XboxDL && XboxDL.retryDownload) XboxDL.retryDownload(id); };
+  window.xb32Cancel = id => { if(window.XboxDL && XboxDL.cancelDownload) XboxDL.cancelDownload(id); activeMap.delete(id); renderActiveBox(); };
+
+  window.loadLocalFiles = function(){ renderActiveBox(); renderUnifiedOfflineList(); };
 
   window._dlProgress = function(id, title, pct, status, state){
     const st = state || (pct >= 100 ? "done" : (String(status).startsWith("Failed") ? "failed" : "downloading"));
     if(st === "cancelled") activeMap.delete(id);
-    else if(st === "done" || pct >= 100){ activeMap.delete(id); if(window.xbToast) xbToast("✓ Downloaded: " + title); }
-    else activeMap.set(id, { id, title, pct, status, state: st });
-    renderDownloadsUI();
+    else if(st === "done" || pct >= 100){
+      activeMap.delete(id);
+      if(window.xbToast) xbToast("✓ Downloaded: " + title);
+      renderUnifiedOfflineList();
+    } else activeMap.set(id, { id, title, pct, status, state: st });
+    renderActiveBox();
   };
 
-  function syncFromNative(){
+  // Hide floating Filter / 18+ pills on Downloads page
+  function togglePillsOnDl(){
+    const pg = document.getElementById("page-downloads");
+    const onDl = !!(pg && pg.offsetParent !== null);
+    document.querySelectorAll("button,div,a").forEach(el => {
+      if(el.closest("#page-downloads") || el.closest("nav")) return;
+      const t = (el.textContent || "").trim();
+      if(t === "Filter" || t === "18+ Videos" || t.includes("18+ Videos")){
+        const st = getComputedStyle(el);
+        const tgt = st.position === "fixed" ? el : (el.parentElement && getComputedStyle(el.parentElement).position === "fixed" ? el.parentElement : null);
+        if(tgt && tgt.children.length <= 3){
+          if(onDl){ tgt.dataset.xb32H = "1"; tgt.style.visibility = "hidden"; tgt.style.pointerEvents = "none"; }
+          else if(tgt.dataset.xb32H === "1"){ tgt.style.visibility = ""; tgt.style.pointerEvents = ""; delete tgt.dataset.xb32H; }
+        }
+      }
+    });
+  }
+
+  // 3. Player Swipe Gestures (Left = Brightness, Right = 0-200% Volume) + Single Tap Toggle
+  function ensureHud(pBox){
+    let h = document.getElementById("xb32-hud");
+    if(h && pBox.contains(h)) return h;
+    h = document.createElement("div");
+    h.id = "xb32-hud";
+    h.innerHTML = `<div class="xb32-hud-ico" id="xb32-hi">☀️</div><div class="xb32-hud-lbl" id="xb32-hl">50%</div><div class="xb32-hud-track"><div class="xb32-hud-fill" id="xb32-hf"></div></div><div class="xb32-hud-sub" id="xb32-hs">Brightness</div>`;
+    pBox.appendChild(h);
+    return h;
+  }
+
+  let hudTimer = null, suppressClickUntil = 0, memBright = 55, memVol = 60;
+  function showHud(pBox, mode, val){
+    const h = ensureHud(pBox);
+    const ico = h.querySelector("#xb32-hi"), lbl = h.querySelector("#xb32-hl"), fill = h.querySelector("#xb32-hf"), sub = h.querySelector("#xb32-hs");
+    if(mode === "bright"){
+      ico.textContent = "☀️";
+      lbl.textContent = val + "%";
+      lbl.classList.remove("boost");
+      fill.classList.remove("boost");
+      fill.style.width = Math.max(0, Math.min(100, val)) + "%";
+      sub.textContent = "Brightness";
+    } else {
+      const isBoost = val > 100;
+      ico.textContent = val === 0 ? "🔇" : (isBoost ? "🔊⚡" : "🔊");
+      lbl.textContent = val + "%";
+      lbl.classList.toggle("boost", isBoost);
+      fill.classList.toggle("boost", isBoost);
+      fill.style.width = Math.max(0, Math.min(100, val / 2)) + "%";
+      sub.textContent = isBoost ? "Volume Boost (200%)" : "Volume";
+    }
+    h.classList.add("show");
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => h.classList.remove("show"), 750);
+  }
+
+  function bindPlayerGestures(){
+    const pBox = document.getElementById("p-box");
+    if(!pBox || pBox._xb32Bound) return;
+    pBox._xb32Bound = true;
+
+    function isCtrl(el){
+      let n = el;
+      while(n && n !== pBox && n !== document.body){
+        if(n.id === "mb-ov") return false;
+        const tag = n.tagName;
+        if(tag === "BUTTON" || tag === "INPUT" || tag === "A" || tag === "SELECT") return true;
+        if(n.id !== "p-box" && n.hasAttribute && n.hasAttribute("onclick")) return true;
+        n = n.parentElement;
+      }
+      return false;
+    }
+
+    let g = null;
+    pBox.addEventListener("touchstart", e => {
+      if(!e.touches || e.touches.length !== 1) { g = null; return; }
+      if(!pBox.querySelector("video") && !document.getElementById("mb-ov")) { g = null; return; }
+      if(isCtrl(e.target)) { g = null; return; }
+      const t = e.touches[0], rect = pBox.getBoundingClientRect();
+      const isLeft = (t.clientX - rect.left) < (rect.width / 2);
+      let startVal = isLeft ? memBright : memVol;
+      if(isLeft && window.XboxDL && XboxDL.getBrightness) startVal = Math.round(XboxDL.getBrightness() * 100);
+      if(!isLeft && window.XboxDL && XboxDL.getVolumePercent) startVal = XboxDL.getVolumePercent();
+      g = { sx: t.clientX, sy: t.clientY, lx: t.clientX, ly: t.clientY, t0: Date.now(), rect, isLeft, startVal, dragging: false };
+    }, { passive: true });
+
+    pBox.addEventListener("touchmove", e => {
+      if(!g || !e.touches || e.touches.length !== 1) return;
+      const locked = (typeof mbLocked !== "undefined" && mbLocked);
+      if(locked) return;
+      const t = e.touches[0];
+      g.lx = t.clientX; g.ly = t.clientY;
+      const dx = t.clientX - g.sx, dy = g.sy - t.clientY;
+      if(!g.dragging){
+        if(Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.2) g.dragging = true;
+        else return;
+      }
+      e.preventDefault();
+      if(g.isLeft){
+        const span = Math.max(130, g.rect.height * 0.65);
+        const nv = Math.max(2, Math.min(100, Math.round(g.startVal + (dy / span) * 100)));
+        memBright = nv;
+        if(window.XboxDL && XboxDL.setBrightness) XboxDL.setBrightness(nv / 100);
+        showHud(pBox, "bright", nv);
+      } else {
+        const span = Math.max(150, g.rect.height * 0.72);
+        const nv = Math.max(0, Math.min(200, Math.round(g.startVal + (dy / span) * 200)));
+        memVol = nv;
+        if(window.XboxDL && XboxDL.setVolumePercent) XboxDL.setVolumePercent(nv);
+        showHud(pBox, "vol", nv);
+      }
+    }, { passive: false });
+
+    pBox.addEventListener("touchend", e => {
+      if(!g) return;
+      const state = g; g = null;
+      const moved = Math.hypot(state.lx - state.sx, state.ly - state.sy);
+      if(state.dragging){
+        suppressClickUntil = Date.now() + 300;
+        return;
+      }
+      // Single tap anywhere on screen -> toggle ALL overlay buttons ON / OFF
+      if(moved < 14 && (Date.now() - state.t0) < 320){
+        const ov = document.getElementById("mb-ov");
+        const lb = document.getElementById("mb-lbtn");
+        if(!ov) return;
+        const locked = (typeof mbLocked !== "undefined" && mbLocked);
+        suppressClickUntil = Date.now() + 350;
+        if(locked){
+          if(lb) lb.classList.remove("xb32-hide-lbtn");
+          return;
+        }
+        const isHidden = ov.classList.contains("hide");
+        if(isHidden){
+          ov.classList.remove("hide");
+          if(lb) lb.classList.remove("xb32-hide-lbtn");
+          try{ if(typeof mbShowOv === "function") mbShowOv(); }catch(err){}
+        } else {
+          ov.classList.add("hide");
+          if(lb) lb.classList.add("xb32-hide-lbtn");
+        }
+      }
+    }, { passive: true });
+
+    pBox.addEventListener("click", e => {
+      if(Date.now() < suppressClickUntil && !isCtrl(e.target)){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  }
+
+  function syncAndRefresh(){
     if(window.XboxDL && XboxDL.getActiveDownloads){
       try{
         const arr = JSON.parse(XboxDL.getActiveDownloads() || "[]");
@@ -1830,30 +2020,20 @@ loadHome();
         arr.forEach(d => { if(d.state !== "done" && d.state !== "cancelled") activeMap.set(d.id, d); });
       }catch(e){}
     }
-    renderDownloadsUI();
+    renderActiveBox();
+    renderUnifiedOfflineList();
+    bindPlayerGestures();
+    togglePillsOnDl();
   }
 
-  function toggleFloatingPillsOnDownloads(){
-    const host = findDlHost();
-    const onDl = !!(host && host.offsetParent !== null);
-    document.querySelectorAll("button,div,a").forEach(el => {
-      if(el.closest("#xb31-panel") || el.closest("nav")) return;
-      const t = (el.textContent || "").trim();
-      if(t === "Filter" || t === "18+ Videos" || t.includes("18+ Videos")){
-        const st = getComputedStyle(el);
-        const target = st.position === "fixed" ? el : (el.parentElement && getComputedStyle(el.parentElement).position === "fixed" ? el.parentElement : null);
-        if(target && target.children.length <= 3){
-          if(onDl){ target.dataset.xb31Hidden = "1"; target.style.visibility = "hidden"; target.style.pointerEvents = "none"; }
-          else if(target.dataset.xb31Hidden === "1"){ target.style.visibility = ""; target.style.pointerEvents = ""; delete target.dataset.xb31Hidden; }
-        }
-      }
-    });
-  }
-
-  setTimeout(syncFromNative, 600);
-  setInterval(() => { renderDownloadsUI(); toggleFloatingPillsOnDownloads(); }, 1100);
+  setTimeout(syncAndRefresh, 400);
+  setInterval(() => {
+    renderActiveBox();
+    bindPlayerGestures();
+    togglePillsOnDl();
+  }, 1000);
 })();
 </script>
-<!-- XBOX_V31_END -->
+<!-- XBOX_V32_END -->
 
 </body></html>
