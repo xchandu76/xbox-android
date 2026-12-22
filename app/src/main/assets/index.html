@@ -316,36 +316,40 @@ body:not(.land-mode) [data-xb33-p="rot-row"]{justify-content:flex-end !important
 </style>
 <!-- XBOX_V33_CSS_END -->
 
-<!-- XBOX_V34_CSS_START -->
-<style>
-/* 1. Modal & For You Sideways Scroll Fix (Zero horizontal shift!) */
-html, body{max-width:100vw !important;overflow-x:hidden !important;overscroll-behavior-x:none !important}
-#modal{width:100% !important;max-width:100vw !important;overflow-x:hidden !important;overscroll-behavior-x:none !important;box-sizing:border-box !important}
-#modal > div, #modal .modal-body, #modal .d-body, #modal .d-wrap{max-width:100% !important;overflow-x:hidden !important;box-sizing:border-box !important}
-.xb34-fy-grid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:9px 8px !important;width:100% !important;max-width:100% !important;box-sizing:border-box !important;overflow-x:hidden !important;padding:6px 10px 96px !important;margin:0 !important}
-.xb34-fy-grid > *{min-width:0 !important;width:100% !important;max-width:100% !important;margin:0 !important;box-sizing:border-box !important;overflow:hidden !important}
-.xb34-fy-grid img{width:100% !important;max-width:100% !important;aspect-ratio:2/3 !important;height:auto !important;object-fit:cover !important;border-radius:8px !important;display:block !important}
 
-/* 2. MovieBox-Style Fullscreen Button in Portrait ONLY (Landscape 100% untouched!) */
+
+<!-- XBOX_V35_CSS_START -->
+<style>
+/* 1. Stop Sideways Shift WITHOUT Squishing For You Posters */
+html, body{max-width:100vw !important;overflow-x:hidden !important;overscroll-behavior-x:none !important}
+#modal{width:100% !important;max-width:100vw !important;overflow-x:hidden !important;overflow-y:auto !important;overscroll-behavior-x:none !important;box-sizing:border-box !important;-webkit-overflow-scrolling:touch !important}
+#modal > *{flex-shrink:0 !important;max-width:100% !important;box-sizing:border-box !important}
+body:not(.land-mode) #p-box{position:sticky !important;top:0 !important;z-index:40 !important;flex-shrink:0 !important}
+
+/* Full 2:3 Poster + Visible Movie/Series Title in For You */
+.xb35-fy-grid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-rows:max-content !important;align-items:start !important;gap:12px 8px !important;width:100% !important;max-width:100% !important;height:auto !important;max-height:none !important;min-height:0 !important;flex:0 0 auto !important;overflow:visible !important;box-sizing:border-box !important;padding:8px 10px 115px !important;margin:0 !important;touch-action:pan-y !important}
+.xb35-fy-grid > *{display:flex !important;flex-direction:column !important;min-width:0 !important;width:100% !important;max-width:100% !important;height:auto !important;max-height:none !important;min-height:0 !important;flex:none !important;margin:0 !important;padding:0 !important;overflow:visible !important;box-sizing:border-box !important;background:transparent !important}
+.xb35-fy-grid [data-xb35-pwrap="1"]{position:relative !important;width:100% !important;aspect-ratio:2/3 !important;height:auto !important;max-height:none !important;overflow:hidden !important;border-radius:9px !important;background:#161a24 !important;flex-shrink:0 !important}
+.xb35-fy-grid [data-xb35-pwrap="1"] img{width:100% !important;height:100% !important;object-fit:cover !important;display:block !important;border-radius:9px !important}
+.xb35-fy-grid > * > img{width:100% !important;aspect-ratio:2/3 !important;height:auto !important;object-fit:cover !important;display:block !important;border-radius:9px !important;flex-shrink:0 !important}
+.xb35-fy-grid [data-xb35-ttl="1"]{display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;height:auto !important;max-height:none !important;margin-top:5px !important;padding:0 1px !important;font-size:11.5px !important;font-weight:700 !important;line-height:1.28 !important;color:#f1f5f9 !important;white-space:normal !important;word-break:break-word !important}
+
+/* 2. MovieBox Portrait Fullscreen Button (Landscape 100% untouched) */
 #xb34-fs-btn{position:absolute;right:10px;bottom:8px;width:34px;height:34px;border-radius:8px;border:none;background:rgba(0,0,0,.48);color:#fff;display:flex;align-items:center;justify-content:center;z-index:80;cursor:pointer;padding:0;touch-action:manipulation}
 #xb34-fs-btn svg{width:20px;height:20px;stroke:#fff;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 body.land-mode #xb34-fs-btn{display:none !important}
 body:not(.land-mode) [data-xb34-phide="1"]{display:none !important}
 body:not(.land-mode) #mb-ov .mb-bot, body:not(.land-mode) #mb-ov [class*="seek"], body:not(.land-mode) #mb-ov [class*="bar"]{padding-right:42px !important;box-sizing:border-box !important}
 
-/* 3. Long-Press 2x / +2x Speed Pill (Both Portrait & Landscape) */
-#xb34-spd-pill{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(10,13,20,.88);border:1px solid #00E676;color:#00E676;font-size:12.5px;font-weight:800;padding:5px 14px;border-radius:20px;z-index:999999;display:none;align-items:center;gap:6px;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+/* 3. Long-Press 2x/+2x Pill + Double-Tap 10s Side Ripple Badges */
+#xb34-spd-pill{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(10,13,20,.9);border:1px solid #00E676;color:#00E676;font-size:12.5px;font-weight:800;padding:5px 14px;border-radius:20px;z-index:999999;display:none;align-items:center;gap:6px;pointer-events:none;white-space:nowrap}
 #xb34-spd-pill.show{display:flex}
-
-/* 4. Online Xbox Player Switch Chip */
-#xb34-mode-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:#121620;border-bottom:1px solid #1e2534;width:100%;box-sizing:border-box}
-#xb34-mode-bar.show{display:flex}
-.xb34-mtxt{font-size:11.5px;font-weight:700;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xb34-mbtn{border:none;border-radius:16px;padding:5px 12px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;background:#00E676;color:#07110d}
-.xb34-mbtn.web{background:#232a3a;color:#e2e8f0}
-body.land-mode #xb34-mode-bar{display:none !important}
+.xb35-dt-badge{position:absolute;top:50%;transform:translateY(-50%);background:rgba(10,13,20,.82);border:1px solid rgba(0,230,118,.5);color:#fff;font-size:13px;font-weight:800;padding:10px 14px;border-radius:26px;z-index:999998;display:none;align-items:center;gap:5px;pointer-events:none;backdrop-filter:blur(4px)}
+.xb35-dt-badge.left{left:12%}
+.xb35-dt-badge.right{right:12%}
+.xb35-dt-badge.show{display:flex}
 </style>
-<!-- XBOX_V34_CSS_END -->
+<!-- XBOX_V35_CSS_END -->
 
 </head><body>
 <div id="xbox-splash" style="position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
@@ -2077,7 +2081,7 @@ loadHome();
     }, 4200);
   }
 
-  function bindPlayerGestures(){
+  function bindPlayerGestures(){ return; } function _xb33OldGestures(){
     const pBox = document.getElementById("p-box");
     if(!pBox || pBox._xb33Bound) return;
     pBox._xb33Bound = true;
@@ -2262,18 +2266,18 @@ loadHome();
 </script>
 <!-- XBOX_V33_END -->
 
-<!-- XBOX_V34_START -->
+
+
+<!-- XBOX_V35_START -->
 <script>
 (function(){
-  // 1. Portrait MovieBox Fullscreen Button + Hide Top-Right Clutter Icons
+  // 1. Portrait MovieBox Fullscreen Button + Clean Top-Right Icons
   function ensurePortraitFsBtn(){
     const ov = document.getElementById("mb-ov");
     if(!ov) return;
     if(!ov.querySelector("#xb34-fs-btn")){
       const btn = document.createElement("button");
-      btn.id = "xb34-fs-btn";
-      btn.type = "button";
-      btn.setAttribute("aria-label", "Fullscreen");
+      btn.id = "xb34-fs-btn"; btn.type = "button";
       btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
       const onFs = e => {
         e.preventDefault(); e.stopPropagation();
@@ -2284,31 +2288,25 @@ loadHome();
       btn.addEventListener("touchend", onFs, { passive: false });
       ov.appendChild(btn);
     }
-
-    // Hide portrait top-right TV / ? / Settings icons completely (Landscape untouched)
     const pBox = document.getElementById("p-box");
     if(!pBox || document.body.classList.contains("land-mode")) return;
     const pr = pBox.getBoundingClientRect();
     if(pr.width < 100 || pr.height < 80) return;
-
     ov.querySelectorAll("button, [onclick], div, span").forEach(el => {
       if(el === ov || el.id === "xb34-fs-btn" || el.closest("#xb34-fs-btn")) return;
       const r = el.getBoundingClientRect();
       if(r.width === 0 || r.height === 0) return;
-      const inTopRight = (r.top - pr.top) < 58 && (r.left - pr.left) > pr.width * 0.55 && r.width < pr.width * 0.48 && r.height < 64;
-      if(inTopRight){
+      if((r.top - pr.top) < 58 && (r.left - pr.left) > pr.width * 0.55 && r.width < pr.width * 0.48 && r.height < 64){
         const txt = (el.textContent || "").trim();
         if(!txt || /tv|help|setting|\?|⚙|📺/i.test(txt)) el.setAttribute("data-xb34-phide", "1");
       }
     });
   }
 
-  // 2. Lock For You Grid to 3 Columns & Prevent Sideways Shift + Hide Floating Pills on Modal
+  // 2. Fix For You Grid (Full 2:3 Poster + Full Movie Title + Zero Horizontal Shift)
   function fixModalGridAndPills(){
     const modal = document.getElementById("modal");
     const isModalOpen = !!(modal && getComputedStyle(modal).display !== "none");
-
-    // Hide floating Filter & 18+ Videos whenever Player/Detail Modal is open
     document.querySelectorAll("button,div,a").forEach(el => {
       if(el.closest("#modal") || el.closest("nav")) return;
       const t = (el.textContent || "").trim();
@@ -2316,335 +2314,535 @@ loadHome();
         const st = getComputedStyle(el);
         const tgt = st.position === "fixed" ? el : (el.parentElement && getComputedStyle(el.parentElement).position === "fixed" ? el.parentElement : null);
         if(tgt && tgt.children.length <= 3){
-          if(isModalOpen){
-            tgt.dataset.xb34ModalHide = "1";
-            tgt.style.display = "none";
-          } else if(tgt.dataset.xb34ModalHide === "1"){
-            tgt.style.display = "";
-            delete tgt.dataset.xb34ModalHide;
-          }
+          if(isModalOpen){ tgt.dataset.xb35Mh = "1"; tgt.style.display = "none"; }
+          else if(tgt.dataset.xb35Mh === "1"){ tgt.style.display = ""; delete tgt.dataset.xb35Mh; }
         }
       }
     });
-
     if(!isModalOpen) return;
     if(modal.scrollLeft !== 0) modal.scrollLeft = 0;
 
-    // Find For You card grid inside #modal
-    const known = modal.querySelectorAll("#for-you, #d-foryou, #fy-grid, #d-rel, #rel-grid, .fy-grid");
-    known.forEach(g => { if(g.querySelectorAll("img").length >= 2) g.classList.add("xb34-fy-grid"); });
-
+    // Detect For You grid cleanly
+    const grids = new Set();
+    modal.querySelectorAll("#for-you, #d-foryou, #fy-grid, #d-rel, #rel-grid, .fy-grid, .xb35-fy-grid").forEach(g => {
+      if(g.querySelectorAll("img").length >= 2) grids.add(g);
+    });
     modal.querySelectorAll("div").forEach(d => {
-      if(d.id === "p-box" || d.closest("#p-box") || d.classList.contains("xb34-fy-grid")) return;
+      if(d.id === "p-box" || d.closest("#p-box") || grids.has(d)) return;
       if(d.children.length >= 2){
-        let imgCards = 0;
-        for(const ch of d.children){
-          if(ch.querySelector && ch.querySelector("img")) imgCards++;
-        }
-        if(imgCards >= 2 && imgCards >= d.children.length - 1){
+        let ic = 0;
+        for(const ch of d.children){ if(ch.querySelector && ch.querySelector("img")) ic++; }
+        if(ic >= 2 && ic >= d.children.length - 1){
           const st = getComputedStyle(d);
-          if(st.display === "grid" || st.flexWrap === "wrap" || d.id.toLowerCase().includes("for") || d.className.toLowerCase().includes("grid")){
-            d.classList.add("xb34-fy-grid");
-          }
+          if(st.display === "grid" || st.flexWrap === "wrap" || /for|grid|rel/i.test((d.id || "") + " " + (d.className || ""))) grids.add(d);
         }
       }
     });
+
+    grids.forEach(g => {
+      g.classList.add("xb35-fy-grid");
+      // Make sure parent wrappers never clip or squish the grid vertically
+      let p = g.parentElement;
+      while(p && p !== modal && p !== document.body){
+        p.style.height = "auto";
+        p.style.maxHeight = "none";
+        p.style.flexShrink = "0";
+        p.style.overflow = "visible";
+        p = p.parentElement;
+      }
+      Array.from(g.children).forEach(card => {
+        const img = card.querySelector("img");
+        if(img && img.parentElement && img.parentElement !== card){
+          img.parentElement.setAttribute("data-xb35-pwrap", "1");
+        }
+        Array.from(card.children).forEach(ch => {
+          if(ch.getAttribute("data-xb35-pwrap") === "1" || ch.tagName === "IMG") return;
+          if((ch.textContent || "").trim()) ch.setAttribute("data-xb35-ttl", "1");
+        });
+      });
+    });
   }
 
-  // 3. Long-Press 2x / +2x Speed Boost (Both Landscape & Portrait)
+  // 3. Unified Gesture Engine (Double-Tap 10s + Single-Tap Toggle + Smooth ms Seek + Brightness + 200% Vol + Long-Press 2x/+2x)
+  function fmtSec(s){
+    s = Math.max(0, Math.floor(Number(s) || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+    const p2 = n => String(n).padStart(2, "0");
+    return (h > 0 ? h + ":" : "") + p2(m) + ":" + p2(sc);
+  }
+  function fmtMs(s){
+    s = Math.max(0, Number(s) || 0);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = Math.floor(s % 60);
+    const ms = Math.floor((s - Math.floor(s)) * 1000);
+    const p2 = n => String(n).padStart(2, "0"), p3 = n => String(n).padStart(3, "0");
+    return (h > 0 ? h + ":" : "") + p2(m) + ":" + p2(sc) + "." + p3(ms);
+  }
+
+  function ensureHud(pBox){
+    let h = document.getElementById("xb32-hud");
+    if(h && pBox.contains(h)) return h;
+    h = document.createElement("div"); h.id = "xb32-hud";
+    h.innerHTML = `<div class="xb32-hud-ico" id="xb32-hi">☀️</div><div class="xb32-hud-lbl" id="xb32-hl">50%</div><div class="xb32-hud-track"><div class="xb32-hud-fill" id="xb32-hf"></div></div><div class="xb32-hud-sub" id="xb32-hs">Brightness</div>`;
+    pBox.appendChild(h);
+    return h;
+  }
   function ensureSpdPill(pBox){
     let p = document.getElementById("xb34-spd-pill");
     if(p && pBox.contains(p)) return p;
-    p = document.createElement("div");
-    p.id = "xb34-spd-pill";
-    pBox.appendChild(p);
-    return p;
+    p = document.createElement("div"); p.id = "xb34-spd-pill";
+    pBox.appendChild(p); return p;
+  }
+  function showSideSkip(pBox, side, totalSec){
+    const id = side === "left" ? "xb35-dt-l" : "xb35-dt-r";
+    let b = document.getElementById(id);
+    if(!b || !pBox.contains(b)){
+      b = document.createElement("div"); b.id = id;
+      b.className = "xb35-dt-badge " + side;
+      pBox.appendChild(b);
+    }
+    b.textContent = side === "left" ? `⏪ -${totalSec}s` : `+${totalSec}s ⏩`;
+    b.classList.add("show");
+    clearTimeout(b._tm);
+    b._tm = setTimeout(() => b.classList.remove("show"), 650);
   }
 
-  function bindLongPressSpeed(){
+  let hudTimer = null, ovAutoTimer = null, suppressClickUntil = 0, memBright = 55, memVol = 60, lastSeekApply = 0;
+
+  function showHud(pBox, mode, val, extra){
+    const h = ensureHud(pBox);
+    const ico = h.querySelector("#xb32-hi"), lbl = h.querySelector("#xb32-hl"), fill = h.querySelector("#xb32-hf"), sub = h.querySelector("#xb32-hs");
+    if(mode === "bright"){
+      ico.textContent = "☀️"; lbl.textContent = val + "%"; lbl.classList.remove("boost");
+      fill.classList.remove("boost"); fill.style.width = Math.max(0, Math.min(100, val)) + "%";
+      sub.textContent = "Brightness";
+    } else if(mode === "vol"){
+      const isB = val > 100;
+      ico.textContent = val === 0 ? "🔇" : (isB ? "🔊⚡" : "🔊");
+      lbl.textContent = val + "%"; lbl.classList.toggle("boost", isB);
+      fill.classList.toggle("boost", isB); fill.style.width = Math.max(0, Math.min(100, val / 2)) + "%";
+      sub.textContent = isB ? "Volume Boost (200%)" : "Volume";
+    } else if(mode === "seek"){
+      const d = extra.delta || 0;
+      ico.textContent = d >= 0 ? "⏩" : "⏪";
+      lbl.textContent = fmtMs(extra.target);
+      lbl.classList.remove("boost"); fill.classList.remove("boost");
+      const pct = extra.dur > 0 ? Math.max(0, Math.min(100, (extra.target / extra.dur) * 100)) : 0;
+      fill.style.width = pct + "%";
+      sub.textContent = `${d >= 0 ? "+" : "-"}${Math.abs(d).toFixed(3)}s / ${fmtSec(extra.dur)}`;
+    }
+    h.classList.add("show");
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => h.classList.remove("show"), mode === "seek" ? 650 : 750);
+  }
+
+  function syncGreenSeekBar(ov, targetSec, durSec, withMs){
+    if(!ov || !durSec || durSec <= 0) return;
+    const pct = Math.max(0, Math.min(100, (targetSec / durSec) * 100));
+    const rng = ov.querySelector('input[type="range"]');
+    if(rng){
+      const mx = parseFloat(rng.max) || 100;
+      rng.value = String((pct / 100) * mx);
+      rng.style.background = `linear-gradient(to right,#00E676 0%,#00E676 ${pct}%,rgba(255,255,255,.28) ${pct}%,rgba(255,255,255,.28) 100%)`;
+    }
+    ov.querySelectorAll('[id*="fill"],[id*="prog"],[class*="fill"],[class*="prog"]').forEach(el => {
+      if(el.tagName === "INPUT") return;
+      const r = el.getBoundingClientRect();
+      if(r.height > 0 && r.height <= 12 && el.parentElement && el.parentElement.getBoundingClientRect().width > 120) el.style.width = pct + "%";
+    });
+    const curEl = ov.querySelector('#mb-cur,#mb-t1,#cur-time') || Array.from(ov.querySelectorAll("span,div")).find(el => el.children.length === 0 && /^\d{1,2}:\d{2}(\.\d{1,3})?$/.test((el.textContent || "").trim()));
+    if(curEl) curEl.textContent = withMs ? fmtMs(targetSec) : fmtSec(targetSec);
+  }
+
+  function scheduleOvAutoHide(pBox){
+    clearTimeout(ovAutoTimer);
+    ovAutoTimer = setTimeout(() => {
+      const ov = document.getElementById("mb-ov"), lb = document.getElementById("mb-lbtn"), vid = pBox.querySelector("video");
+      if(ov && vid && !vid.paused && !ov.classList.contains("xb33-seek-vis")){
+        ov.classList.add("hide"); if(lb) lb.classList.add("xb32-hide-lbtn");
+      }
+    }, 4200);
+  }
+
+  function toggleOverlay(pBox){
+    const ov = document.getElementById("mb-ov"), lb = document.getElementById("mb-lbtn");
+    if(!ov) return;
+    if(typeof mbLocked !== "undefined" && mbLocked){
+      if(lb){ lb.classList.remove("xb32-hide-lbtn"); setTimeout(() => { if(typeof mbLocked !== "undefined" && mbLocked) lb.classList.add("xb32-hide-lbtn"); }, 2500); }
+      return;
+    }
+    const isHidden = ov.classList.contains("hide") || getComputedStyle(ov).opacity === "0" || getComputedStyle(ov).display === "none";
+    if(isHidden){
+      ov.classList.remove("hide"); ov.style.opacity = ""; ov.style.pointerEvents = ""; ov.style.display = "";
+      if(lb) lb.classList.remove("xb32-hide-lbtn");
+      scheduleOvAutoHide(pBox);
+    } else {
+      clearTimeout(ovAutoTimer);
+      ov.classList.add("hide"); if(lb) lb.classList.add("xb32-hide-lbtn");
+    }
+  }
+
+  function bindUnifiedGestures(){
     const pBox = document.getElementById("p-box");
-    if(!pBox || pBox._xb34LpBound) return;
-    pBox._xb34LpBound = true;
+    if(!pBox || pBox._xb35Bound) return;
+    pBox._xb35Bound = true;
 
-    let lpTimer = null, lpState = null;
-
-    function isCtrlBtn(el){
+    function isCtrl(el){
+      const pRect = pBox.getBoundingClientRect();
       let n = el;
       while(n && n !== pBox && n !== document.body){
-        if(n.tagName === "VIDEO" || n.id === "mb-ov" || n.id === "p-box") return false;
-        if(n.tagName === "BUTTON" || n.tagName === "INPUT" || n.tagName === "A" || n.id === "mb-lbtn" || n.id === "xb34-fs-btn") return true;
+        const tag = n.tagName;
+        if(tag === "VIDEO" || n.id === "mb-ov" || n.id === "p-box") return false;
+        if(tag === "BUTTON" || tag === "INPUT" || tag === "A" || tag === "SELECT" || n.id === "mb-lbtn" || n.id === "xb34-fs-btn") return true;
+        if(n.hasAttribute && n.hasAttribute("onclick")){
+          const r = n.getBoundingClientRect();
+          if(r.width > 0 && r.width < pRect.width * 0.45 && r.height < pRect.height * 0.45) return true;
+        }
         n = n.parentElement;
       }
       return false;
     }
 
-    function stopLongPress(){
+    let g = null, lpTimer = null, singleTapTimer = null;
+    let lastTap = { time: 0, zone: "", acc: 0 };
+
+    function clearLongPress(st){
       clearTimeout(lpTimer); lpTimer = null;
-      if(lpState && lpState.active){
-        try{ if(lpState.vid) lpState.vid.playbackRate = lpState.prevRate; }catch(e){}
+      if(st && st.lpActive){
+        try{ if(st.vid) st.vid.playbackRate = st.prevRate; }catch(e){}
         const pill = document.getElementById("xb34-spd-pill");
         if(pill) pill.classList.remove("show");
       }
-      lpState = null;
-      window._xb34LpActive = false;
     }
 
     pBox.addEventListener("touchstart", e => {
-      if(!e.touches || e.touches.length !== 1) return;
-      if(typeof mbLocked !== "undefined" && mbLocked) return;
-      const vid = pBox.querySelector("video");
-      if(!vid || isCtrlBtn(e.target)) return;
-      const t = e.touches[0];
-      const st = { sx: t.clientX, sy: t.clientY, vid, prevRate: vid.playbackRate || 1, active: false };
-      lpState = st;
+      if(!e.touches || e.touches.length !== 1){ g = null; return; }
+      const vid = pBox.querySelector("video"), ov = document.getElementById("mb-ov");
+      if(!vid && !ov){ g = null; return; }
+      if(isCtrl(e.target)){ scheduleOvAutoHide(pBox); g = null; return; }
+      const t = e.touches[0], rect = pBox.getBoundingClientRect();
+      const relX = (t.clientX - rect.left) / Math.max(1, rect.width);
+      const isLeft = relX < 0.5;
+      const zone = relX < 0.36 ? "left" : (relX > 0.64 ? "right" : "center");
+      let startVal = isLeft ? memBright : memVol;
+      if(isLeft && window.XboxDL && XboxDL.getBrightness) startVal = Math.round(XboxDL.getBrightness() * 100);
+      if(!isLeft && window.XboxDL && XboxDL.getVolumePercent) startVal = XboxDL.getVolumePercent();
+
+      const st = {
+        sx: t.clientX, sy: t.clientY, lx: t.clientX, ly: t.clientY, t0: Date.now(),
+        rect, isLeft, zone, startVal, mode: null, lpActive: false,
+        vid, prevRate: vid ? (vid.playbackRate || 1) : 1,
+        startTime: vid ? (vid.currentTime || 0) : 0, dur: vid && isFinite(vid.duration) ? vid.duration : 0,
+        targetTime: vid ? (vid.currentTime || 0) : 0
+      };
+      g = st;
       clearTimeout(lpTimer);
-      lpTimer = setTimeout(() => {
-        if(!lpState || lpState !== st) return;
-        const base = st.vid.playbackRate || 1;
-        st.prevRate = base;
-        // 1x -> 2x, 1.5x -> 3x, 2x -> 4x (2x + 2x extra boost!)
-        const boosted = base >= 2 ? Math.min(8, +(base + 2).toFixed(2)) : Math.max(2, +(base * 2).toFixed(2));
-        st.active = true;
-        window._xb34LpActive = true;
-        try{ st.vid.playbackRate = boosted; }catch(err){}
-        const pill = ensureSpdPill(pBox);
-        pill.textContent = `⚡ ${boosted}x Speed >>`;
-        pill.classList.add("show");
-        try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
-      }, 360);
+      if(vid && !(typeof mbLocked !== "undefined" && mbLocked)){
+        lpTimer = setTimeout(() => {
+          if(g !== st || st.mode) return;
+          const base = st.vid.playbackRate || 1;
+          st.prevRate = base;
+          const boosted = base >= 2 ? Math.min(8, +(base + 2).toFixed(2)) : Math.max(2, +(base * 2).toFixed(2));
+          st.lpActive = true;
+          try{ st.vid.playbackRate = boosted; }catch(err){}
+          const pill = ensureSpdPill(pBox);
+          pill.textContent = `⚡ ${boosted}x Speed >>`;
+          pill.classList.add("show");
+          try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
+        }, 380);
+      }
     }, { capture: true, passive: true });
 
     pBox.addEventListener("touchmove", e => {
-      if(!lpState || !e.touches || !e.touches[0]) return;
-      if(lpState.active){ e.preventDefault(); e.stopPropagation(); return; }
+      if(!g || !e.touches || e.touches.length !== 1) return;
+      if(g.lpActive){ e.preventDefault(); e.stopPropagation(); return; }
+      if(typeof mbLocked !== "undefined" && mbLocked) return;
       const t = e.touches[0];
-      if(Math.hypot(t.clientX - lpState.sx, t.clientY - lpState.sy) > 12){
-        clearTimeout(lpTimer); lpTimer = null; lpState = null;
+      g.lx = t.clientX; g.ly = t.clientY;
+      const dx = t.clientX - g.sx, dy = g.sy - t.clientY;
+      if(!g.mode){
+        if(Math.hypot(dx, dy) > 12) clearTimeout(lpTimer);
+        if(Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) g.mode = "seek";
+        else if(Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.25) g.mode = g.isLeft ? "bright" : "vol";
+        else return;
+      }
+      e.preventDefault(); e.stopPropagation();
+      if(g.mode === "seek" && g.vid && g.dur > 0){
+        const ov = document.getElementById("mb-ov");
+        if(ov) ov.classList.add("xb33-seek-vis");
+        const deltaSec = (dx / Math.max(260, g.rect.width)) * 45;
+        const target = Math.max(0, Math.min(g.dur, g.startTime + deltaSec));
+        g.targetTime = target;
+        syncGreenSeekBar(ov, target, g.dur, true);
+        showHud(pBox, "seek", 0, { target, dur: g.dur, delta: target - g.startTime });
+        const now = Date.now();
+        if(now - lastSeekApply > 75){ lastSeekApply = now; try{ g.vid.currentTime = target; }catch(err){} }
+      } else if(g.mode === "bright"){
+        const span = Math.max(130, g.rect.height * 0.65);
+        const nv = Math.max(2, Math.min(100, Math.round(g.startVal + (dy / span) * 100)));
+        memBright = nv;
+        if(window.XboxDL && XboxDL.setBrightness) XboxDL.setBrightness(nv / 100);
+        showHud(pBox, "bright", nv);
+      } else if(g.mode === "vol"){
+        const span = Math.max(150, g.rect.height * 0.72);
+        const nv = Math.max(0, Math.min(200, Math.round(g.startVal + (dy / span) * 200)));
+        memVol = nv;
+        if(window.XboxDL && XboxDL.setVolumePercent) XboxDL.setVolumePercent(nv);
+        showHud(pBox, "vol", nv);
       }
     }, { capture: true, passive: false });
 
     pBox.addEventListener("touchend", e => {
-      if(lpState && lpState.active){ e.preventDefault(); e.stopPropagation(); }
-      stopLongPress();
+      if(!g) return;
+      const st = g; g = null;
+      const wasLp = st.lpActive;
+      clearLongPress(st);
+      if(wasLp){ e.preventDefault(); e.stopPropagation(); suppressClickUntil = Date.now() + 350; return; }
+      if(st.mode){
+        e.stopPropagation(); suppressClickUntil = Date.now() + 350;
+        if(st.mode === "seek" && st.vid && st.dur > 0){
+          try{ st.vid.currentTime = st.targetTime; }catch(err){}
+          const ov = document.getElementById("mb-ov");
+          syncGreenSeekBar(ov, st.targetTime, st.dur, false);
+          if(ov) setTimeout(() => ov.classList.remove("xb33-seek-vis"), 500);
+        }
+        return;
+      }
+
+      const moved = Math.hypot(st.lx - st.sx, st.ly - st.sy);
+      if(moved < 14 && (Date.now() - st.t0) < 320){
+        e.preventDefault(); e.stopPropagation();
+        suppressClickUntil = Date.now() + 400;
+        const now = Date.now();
+        const locked = (typeof mbLocked !== "undefined" && mbLocked);
+
+        // Double-Tap Left (-10s) or Right (+10s) with chained taps
+        if(!locked && st.vid && st.zone !== "center" && lastTap.zone === st.zone && (now - lastTap.time) < 320){
+          clearTimeout(singleTapTimer);
+          lastTap.time = now;
+          lastTap.acc = (lastTap.acc || 0) + 10;
+          const dur = isFinite(st.vid.duration) ? st.vid.duration : 99999;
+          const nt = Math.max(0, Math.min(dur, (st.vid.currentTime || 0) + (st.zone === "left" ? -10 : 10)));
+          try{ st.vid.currentTime = nt; }catch(err){}
+          syncGreenSeekBar(document.getElementById("mb-ov"), nt, dur, false);
+          showSideSkip(pBox, st.zone, lastTap.acc);
+          return;
+        }
+
+        lastTap = { time: now, zone: st.zone, acc: 0 };
+        clearTimeout(singleTapTimer);
+        if(locked || st.zone === "center"){
+          toggleOverlay(pBox);
+        } else {
+          singleTapTimer = setTimeout(() => { toggleOverlay(pBox); }, 260);
+        }
+      }
     }, { capture: true, passive: false });
 
-    pBox.addEventListener("touchcancel", stopLongPress, { capture: true, passive: true });
+    pBox.addEventListener("touchcancel", () => { if(g){ clearLongPress(g); g = null; } }, { capture: true, passive: true });
+    pBox.addEventListener("click", e => {
+      if(Date.now() < suppressClickUntil && !isCtrl(e.target)){ e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
   }
-  // 4. Online Stream -> Custom Xbox Player (via Local Proxy + HLS.js + Safe Fallback)
-  let hlsLibPromise = null;
-  let activeHls = null;
-  let onlineCtx = { active: false, usingCustom: false, embedSrc: "", title: "", switchedUrl: "", userChoseWeb: false, fallbackTimer: null };
+  // 4. Unified Online + Offline Xbox Player (HLS + DASH + MP4 via Local Proxy)
+  let hlsLibP = null, dashLibP = null;
+  let activeHls = null, activeDash = null;
+  let onlineCtx = { active: false, usingCustom: false, embedSrc: "", title: "", triedUrls: new Set(), fbTimer: null };
 
-  function loadHlsLib(){
-    if(window.Hls) return Promise.resolve(window.Hls);
-    if(hlsLibPromise) return hlsLibPromise;
-    hlsLibPromise = new Promise(resolve => {
+  function loadScriptOnce(url, globalName){
+    if(window[globalName]) return Promise.resolve(window[globalName]);
+    return new Promise(res => {
       const sc = document.createElement("script");
-      sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js";
-      sc.onload = () => resolve(window.Hls || null);
-      sc.onerror = () => resolve(null);
+      sc.src = url;
+      sc.onload = () => res(window[globalName] || null);
+      sc.onerror = () => res(null);
       document.head.appendChild(sc);
     });
-    return hlsLibPromise;
   }
+  const loadHls = () => hlsLibP || (hlsLibP = loadScriptOnce("https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js", "Hls"));
+  const loadDash = () => dashLibP || (dashLibP = loadScriptOnce("https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js", "dashjs"));
 
-  function destroyHls(){
+  function destroyEngines(){
     if(activeHls){ try{ activeHls.destroy(); }catch(e){} activeHls = null; }
-    clearTimeout(onlineCtx.fallbackTimer);
+    if(activeDash){ try{ activeDash.reset(); }catch(e){} activeDash = null; }
+    clearTimeout(onlineCtx.fbTimer);
   }
 
-  function ensureModeBar(){
-    let bar = document.getElementById("xb34-mode-bar");
-    const pBox = document.getElementById("p-box");
-    if(!pBox || !pBox.parentElement) return null;
-    if(bar && document.body.contains(bar)) return bar;
-    bar = document.createElement("div");
-    bar.id = "xb34-mode-bar";
-    bar.innerHTML = `<span class="xb34-mtxt" id="xb34-mtxt">⚡ Xbox Custom Player</span><button type="button" class="xb34-mbtn" id="xb34-mbtn">Switch</button>`;
-    pBox.parentElement.insertBefore(bar, pBox.nextSibling);
-    return bar;
-  }
-
-  function updateModeBar(){
-    const bar = ensureModeBar();
-    if(!bar) return;
-    if(!onlineCtx.active || !onlineCtx.embedSrc){ bar.classList.remove("show"); return; }
-    const txt = bar.querySelector("#xb34-mtxt"), btn = bar.querySelector("#xb34-mbtn");
-    if(onlineCtx.usingCustom){
-      bar.classList.add("show");
-      txt.textContent = "⚡ Playing in Xbox Player";
-      btn.textContent = "🌐 Web Player";
-      btn.className = "xb34-mbtn web";
-      btn.onclick = () => { onlineCtx.userChoseWeb = true; restoreWebIframe(false); };
-    } else if(findPlayableStream()){
-      bar.classList.add("show");
-      txt.textContent = "🌐 Web Player (Embed)";
-      btn.textContent = "⚡ Xbox Player";
-      btn.className = "xb34-mbtn";
-      btn.onclick = () => { onlineCtx.userChoseWeb = false; const st = findPlayableStream(); if(st) switchOnlineToXbox(st); };
-    } else {
-      bar.classList.remove("show");
-    }
-  }
-
-  function findPlayableStream(){
+  function findNextStream(){
     if(!window.XboxDL || !XboxDL.getDetectedStreams) return null;
     try{
-      const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
-      // Prefer HLS Master / HLS / MP4 (skip DASH .mpd for HTML5 video)
-      const hls = arr.find(s => s && s.url && (/hls/i.test(s.type || "") || /\.m3u8/i.test(s.url)));
-      if(hls) return hls;
-      const mp4 = arr.find(s => s && s.url && (/mp4/i.test(s.type || "") || /\.(mp4|webm)/i.test(s.url)));
-      return mp4 || null;
+      const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]").filter(s => s && s.url && !onlineCtx.triedUrls.has(s.url));
+      if(!arr.length) return null;
+      return arr.find(s => /hls.*master/i.test(s.type || ""))
+          || arr.find(s => /hls/i.test(s.type || "") || /\.m3u8/i.test(s.url))
+          || arr.find(s => /mp4/i.test(s.type || "") || /\.(mp4|webm)/i.test(s.url))
+          || arr.find(s => /dash/i.test(s.type || "") || /\.mpd/i.test(s.url))
+          || arr[0];
     }catch(e){ return null; }
   }
 
-  function restoreWebIframe(fromErr){
-    destroyHls();
+  function restoreWebEmbed(){
+    destroyEngines();
     const pBox = document.getElementById("p-box");
     if(!pBox || !onlineCtx.embedSrc) return;
     onlineCtx.usingCustom = false;
     pBox.innerHTML = `<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" src="${onlineCtx.embedSrc}" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;
-    updateModeBar();
-    if(fromErr && window.xbToast) xbToast("Web Player पर स्विच किया गया");
   }
 
-  async function switchOnlineToXbox(stream){
+  async function playOnlineInXboxPlayer(stream){
     if(!window.XboxDL || !XboxDL.getProxyStreamUrl || typeof playDirect !== "function") return;
     const pBox = document.getElementById("p-box");
     const fr = pBox && pBox.querySelector("iframe");
     if(fr && fr.src && fr.src.startsWith("http")) onlineCtx.embedSrc = fr.src;
     if(!onlineCtx.embedSrc) return;
 
+    onlineCtx.triedUrls.add(stream.url);
     const proxyUrl = XboxDL.getProxyStreamUrl(stream.url, JSON.stringify(stream.headers || {}));
-    const isHls = /hls/i.test(stream.type || "") || /\.m3u8/i.test(stream.url) || proxyUrl.endsWith(".m3u8");
+    const isDash = /dash/i.test(stream.type || "") || /\.mpd/i.test(stream.url) || proxyUrl.includes("/dash/");
+    const isHls = !isDash && (/hls/i.test(stream.type || "") || /\.m3u8/i.test(stream.url) || proxyUrl.endsWith(".m3u8") || proxyUrl.endsWith(".bin"));
 
-    // Preserve online detail state before invoking playDirect
+    // Preserve online detail metadata, servers & episodes before playDirect
     const savedCur = (typeof cur !== "undefined") ? cur : null;
     const resBox = document.getElementById("res-box");
     const floatDl = document.getElementById("float-dl");
     const savedRes = resBox ? resBox.style.display : "";
     const savedDl = floatDl ? floatDl.style.display : "";
-    const subNodes = [];
+    const savedMetaLines = [];
     document.querySelectorAll("#modal div, #modal span, #modal p").forEach(el => {
-      if(el.children.length === 0 && (el.textContent || "").includes("|") && !el.closest("#p-box")){
-        subNodes.push([el, el.textContent]);
+      if(el.children.length === 0 && !el.closest("#p-box") && (el.textContent || "").includes("|")){
+        savedMetaLines.push([el, el.textContent]);
       }
     });
 
     const ttl = (savedCur && (savedCur.title || savedCur.name)) || onlineCtx.title || "Xbox Stream";
-    destroyHls();
+    destroyEngines();
     onlineCtx.usingCustom = true;
-    onlineCtx.switchedUrl = stream.url;
 
-    playDirect(ttl, isHls ? "" : proxyUrl);
+    // Invoke playDirect with real URL for MP4, or safe placeholder for HLS/DASH
+    playDirect(ttl, (!isHls && !isDash) ? proxyUrl : "");
 
-    // Restore online metadata, servers, episodes & download pill
+    // Restore online metadata & server selector
     try{ if(savedCur) cur = savedCur; }catch(e){}
     if(resBox) resBox.style.display = savedRes || "";
     if(floatDl) floatDl.style.display = savedDl || "";
-    subNodes.forEach(([el, txt]) => {
-      if((el.textContent || "").includes("Offline / Direct Native Player")) el.textContent = txt;
-    });
+    savedMetaLines.forEach(([el, txt]) => { el.textContent = txt; });
 
     const vid = pBox && pBox.querySelector("video");
-    if(!vid){ restoreWebIframe(true); return; }
+    if(!vid){ restoreWebEmbed(); return; }
+
+    // Clear empty src BEFORE attaching error listener so it never false-triggers!
+    if(isHls || isDash){
+      vid.removeAttribute("src");
+      try{ vid.load(); }catch(e){}
+    }
 
     let loaded = false;
-    const markOk = () => { loaded = true; clearTimeout(onlineCtx.fallbackTimer); };
-    vid.addEventListener("loadedmetadata", markOk, { once: true });
-    vid.addEventListener("playing", markOk, { once: true });
-    vid.addEventListener("error", () => { if(!loaded && onlineCtx.usingCustom) restoreWebIframe(true); }, { once: true });
+    const onReady = () => { loaded = true; clearTimeout(onlineCtx.fbTimer); };
+    const onFail = () => {
+      if(loaded || !onlineCtx.usingCustom) return;
+      const alt = findNextStream();
+      if(alt) playOnlineInXboxPlayer(alt);
+      else restoreWebEmbed();
+    };
 
-    onlineCtx.fallbackTimer = setTimeout(() => {
-      if(!loaded && onlineCtx.usingCustom && vid.readyState < 2) restoreWebIframe(true);
-    }, 9000);
+    vid.addEventListener("loadedmetadata", onReady, { once: true });
+    vid.addEventListener("playing", onReady, { once: true });
+    vid.addEventListener("canplay", onReady, { once: true });
 
-    if(isHls){
-      const Hls = await loadHlsLib();
+    onlineCtx.fbTimer = setTimeout(() => {
+      if(!loaded && onlineCtx.usingCustom && vid.readyState < 2) onFail();
+    }, 11000);
+
+    if(isDash){
+      const dashjs = await loadDash();
+      if(!onlineCtx.usingCustom) return;
+      if(dashjs){
+        activeDash = dashjs.MediaPlayer().create();
+        activeDash.initialize(vid, proxyUrl, true);
+        activeDash.on(dashjs.MediaPlayer.events.ERROR, () => { if(!loaded) onFail(); });
+      } else onFail();
+    } else if(isHls){
+      const Hls = await loadHls();
       if(!onlineCtx.usingCustom) return;
       if(Hls && Hls.isSupported()){
-        activeHls = new Hls({ enableWorker: true, maxBufferLength: 24 });
+        activeHls = new Hls({ enableWorker: true, maxBufferLength: 28, manifestLoadingTimeOut: 12000, fragLoadingTimeOut: 14000 });
         activeHls.loadSource(proxyUrl);
         activeHls.attachMedia(vid);
         activeHls.on(Hls.Events.MANIFEST_PARSED, () => { vid.play().catch(()=>{}); });
         activeHls.on(Hls.Events.ERROR, (_, data) => {
-          if(data && data.fatal && !loaded && onlineCtx.usingCustom) restoreWebIframe(true);
+          if(data && data.fatal && !loaded) onFail();
         });
       } else {
         vid.src = proxyUrl;
+        vid.addEventListener("error", onFail, { once: true });
         vid.play().catch(()=>{});
       }
     } else {
+      vid.addEventListener("error", onFail, { once: true });
       vid.play().catch(()=>{});
     }
 
     ensurePortraitFsBtn();
-    bindLongPressSpeed();
-    updateModeBar();
+    bindUnifiedGestures();
   }
 
-  // Wrap openItem & selectServer to track online sessions cleanly
-  if(typeof window.openItem === "function" && !window.openItem._xb34Wrapped){
+  function tryAutoSwitchOnline(){
+    if(!onlineCtx.active || onlineCtx.usingCustom) return;
+    const modal = document.getElementById("modal");
+    if(!modal || getComputedStyle(modal).display === "none") return;
+    const fr = document.querySelector("#p-box iframe");
+    if(!fr || !fr.src || !fr.src.startsWith("http")) return;
+    onlineCtx.embedSrc = fr.src;
+    const st = findNextStream();
+    if(st) playOnlineInXboxPlayer(st);
+  }
+
+  if(typeof window.openItem === "function" && !window.openItem._xb35Wrapped){
     const prevOpen = window.openItem;
     window.openItem = async function(enc){
-      destroyHls();
+      destroyEngines();
       let ttl = "";
       try{ const it = JSON.parse(decodeURIComponent(enc)); ttl = it.title || it.name || ""; }catch(e){}
-      onlineCtx = { active: true, usingCustom: false, embedSrc: "", title: ttl, switchedUrl: "", userChoseWeb: false, fallbackTimer: null };
-      updateModeBar();
+      onlineCtx = { active: true, usingCustom: false, embedSrc: "", title: ttl, triedUrls: new Set(), fbTimer: null };
       return prevOpen.apply(this, arguments);
     };
-    window.openItem._xb34Wrapped = true;
+    window.openItem._xb35Wrapped = true;
   }
 
-  if(typeof window.selectServer === "function" && !window.selectServer._xb34Wrapped){
+  if(typeof window.selectServer === "function" && !window.selectServer._xb35Wrapped){
     const prevSrv = window.selectServer;
     window.selectServer = function(){
-      destroyHls();
+      destroyEngines();
       onlineCtx.usingCustom = false;
-      onlineCtx.switchedUrl = "";
-      onlineCtx.userChoseWeb = false;
       onlineCtx.embedSrc = "";
-      updateModeBar();
+      onlineCtx.triedUrls = new Set();
       return prevSrv.apply(this, arguments);
     };
-    window.selectServer._xb34Wrapped = true;
+    window.selectServer._xb35Wrapped = true;
   }
 
-  const prevDetected = window._onStreamDetected;
-  let detectDebounce = null;
+  const prevDet = window._onStreamDetected;
+  let detTimer = null;
   window._onStreamDetected = function(cnt){
-    if(typeof prevDetected === "function") try{ prevDetected(cnt); }catch(e){}
-    if(!onlineCtx.active || onlineCtx.usingCustom || onlineCtx.userChoseWeb) { updateModeBar(); return; }
-    clearTimeout(detectDebounce);
-    detectDebounce = setTimeout(() => {
-      if(!onlineCtx.active || onlineCtx.usingCustom || onlineCtx.userChoseWeb) return;
-      const modal = document.getElementById("modal");
-      if(!modal || getComputedStyle(modal).display === "none") return;
-      const fr = document.querySelector("#p-box iframe");
-      if(!fr || !fr.src || !fr.src.startsWith("http")) return;
-      onlineCtx.embedSrc = fr.src;
-      const st = findPlayableStream();
-      if(st && st.url !== onlineCtx.switchedUrl) switchOnlineToXbox(st);
-      else updateModeBar();
-    }, 900);
+    if(typeof prevDet === "function") try{ prevDet(cnt); }catch(e){}
+    if(!onlineCtx.active || onlineCtx.usingCustom) return;
+    clearTimeout(detTimer);
+    detTimer = setTimeout(tryAutoSwitchOnline, 650);
   };
 
   setInterval(() => {
-    const fr = document.querySelector("#p-box iframe");
-    if(fr && fr.src && fr.src.startsWith("http") && !onlineCtx.usingCustom) onlineCtx.embedSrc = fr.src;
-    if(!document.getElementById("modal") || getComputedStyle(document.getElementById("modal")).display === "none"){
-      if(onlineCtx.usingCustom) destroyHls();
+    const modal = document.getElementById("modal");
+    if(!modal || getComputedStyle(modal).display === "none"){
+      if(onlineCtx.usingCustom) destroyEngines();
       onlineCtx.active = false;
+    } else {
+      tryAutoSwitchOnline();
     }
     ensurePortraitFsBtn();
     fixModalGridAndPills();
-    bindLongPressSpeed();
-    updateModeBar();
-  }, 750);
+    bindUnifiedGestures();
+  }, 700);
 })();
 </script>
-<!-- XBOX_V34_END -->
+<!-- XBOX_V35_END -->
 
 </body></html>
