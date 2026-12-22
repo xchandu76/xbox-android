@@ -10,6 +10,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.os.Environment
+import android.util.Base64
+import android.os.StatFs
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -334,6 +336,59 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
     private var loudnessEnhancer: LoudnessEnhancer? = null
 
     @JavascriptInterface
+    fun getFreeSpace(): String {
+        return try {
+            val st = StatFs(Environment.getDataDirectory().path)
+            val gb = (st.availableBlocksLong * st.blockSizeLong) / (1024.0 * 1024.0 * 1024.0)
+            String.format(Locale.US, "%.1f GB available", gb)
+        } catch (_: Exception) { "Offline Ready" }
+    }
+
+    @JavascriptInterface
+    fun getPosterDataUrl(pathOrUrl: String): String {
+        if (pathOrUrl.isBlank()) return ""
+        if (pathOrUrl.startsWith("data:image")) return pathOrUrl
+        val clean = pathOrUrl.removePrefix("file://")
+        val nm = File(clean).name
+        val cands = listOf(
+            File(clean),
+            File(File(ctx.filesDir, "posters"), nm),
+            File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox"), nm)
+        )
+        val f = cands.firstOrNull { it.exists() && it.length() > 200 } ?: return ""
+        return try {
+            val bytes = f.readBytes()
+            if (bytes.size > 1_800_000) "" else "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } catch (_: Exception) { "" }
+    }
+
+    @JavascriptInterface
+    fun savePosterForOffline(videoUrl: String, posterHttpUrl: String, title: String) {
+        if (!posterHttpUrl.startsWith("http")) return
+        thread {
+            val safe = title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").take(48).trim().ifEmpty { "Xbox_Video" }
+            val saved = downloadPosterToFolder(posterHttpUrl, safe)
+            if (saved.isEmpty()) return@thread
+            try {
+                val f = File(ctx.filesDir, "xbox_offline.json")
+                if (f.exists()) {
+                    val arr = JSONArray(f.readText())
+                    var changed = false
+                    for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        if (o.optString("url") == videoUrl) {
+                            o.put("poster", saved)
+                            changed = true
+                        }
+                    }
+                    if (changed) f.writeText(arr.toString())
+                }
+            } catch (_: Exception) {}
+            webView.post { webView.evaluateJavascript("window._onPosterSaved && window._onPosterSaved();", null) }
+        }
+    }
+
+    @JavascriptInterface
     fun getBrightness(): Float {
         val act = ctx as? Activity ?: return 0.5f
         val cur = act.window.attributes.screenBrightness
@@ -415,14 +470,19 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         return try {
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
             if (!dir.exists()) dir.mkdirs()
-            val out = File(dir, "${safe}_poster.jpg")
+            val privDir = File(ctx.filesDir, "posters").apply { if (!exists()) mkdirs() }
+            val privOut = File(privDir, "${safe}_poster.jpg")
+            val extOut = File(dir, "${safe}_poster.jpg")
             val c = (URL(posterUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true; connectTimeout = 8000; readTimeout = 8000
             }
             if (c.responseCode in 200..299) {
-                c.inputStream.use { i -> FileOutputStream(out).use { o -> i.copyTo(o) } }
+                val bytes = c.inputStream.use { it.readBytes() }
                 c.disconnect()
-                "file://${out.absolutePath}"
+                if (bytes.size < 200) return ""
+                try { privOut.writeBytes(bytes) } catch (_: Exception) {}
+                try { extOut.writeBytes(bytes) } catch (_: Exception) {}
+                if (privOut.exists()) "file://${privOut.absolutePath}" else "file://${extOut.absolutePath}"
             } else { c.disconnect(); "" }
         } catch (_: Exception) { "" }
     }

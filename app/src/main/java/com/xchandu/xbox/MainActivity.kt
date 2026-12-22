@@ -41,6 +41,7 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
+    private var lastExitBackMs = 0L
     private lateinit var webView: WebView
     private lateinit var fullscreenContainer: FrameLayout
     private var customView: View? = null
@@ -188,7 +189,15 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 webView.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : 'exit'") { res ->
-                    if (res.contains("exit") || res == "null") finish()
+                    if (res != null && res.contains("exit")) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastExitBackMs < 2000L) {
+                            finish()
+                        } else {
+                            lastExitBackMs = now
+                            Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             }
         })
