@@ -2183,10 +2183,16 @@ loadHome();
         e.stopPropagation();
         suppressClickUntil = Date.now() + 350;
         if(st.mode === "seek" && st.vid && st.dur > 0){
+          seekDragging = false;
+          seekLockTarget = st.targetTime;
+          seekLockDur = st.dur;
+          seekLockUntil = Date.now() + 1400;
           try{ st.vid.currentTime = st.targetTime; }catch(err){}
           const ov = document.getElementById("mb-ov");
           syncGreenSeekBar(ov, st.targetTime, st.dur, false);
-          if(ov) setTimeout(() => ov.classList.remove("xb33-seek-vis"), 500);
+          startPinLoop();
+          clearTimeout(seekVisTimer);
+          seekVisTimer = setTimeout(() => { if(!seekDragging && ov) ov.classList.remove("xb33-seek-vis"); }, 550);
         }
         return;
       }
@@ -2504,6 +2510,34 @@ loadHome();
     }
 
     let g = null, lpTimer = null, singleTapTimer = null;
+    let seekDragging = false, seekLockUntil = 0, seekLockTarget = 0, seekLockDur = 0, seekVisTimer = null, pinRaf = 0;
+
+    function startPinLoop(){
+      if(pinRaf) return;
+      const step = () => {
+        if(!seekDragging && Date.now() >= seekLockUntil){ pinRaf = 0; return; }
+        const ov = document.getElementById("mb-ov");
+        if(ov && seekLockDur > 0) syncGreenSeekBar(ov, seekLockTarget, seekLockDur, seekDragging);
+        pinRaf = requestAnimationFrame(step);
+      };
+      pinRaf = requestAnimationFrame(step);
+    }
+
+    pBox.addEventListener("timeupdate", e => {
+      if(seekDragging || Date.now() < seekLockUntil){
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        const ov = document.getElementById("mb-ov");
+        if(ov && seekLockDur > 0) syncGreenSeekBar(ov, seekLockTarget, seekLockDur, seekDragging);
+      }
+    }, true);
+
+    pBox.addEventListener("seeked", () => {
+      if(!seekDragging && Date.now() < seekLockUntil){
+        const vid = pBox.querySelector("video");
+        if(vid && Math.abs((vid.currentTime || 0) - seekLockTarget) < 2.5) seekLockUntil = 0;
+      }
+    }, true);
     let lastTap = { time: 0, zone: "", acc: 0 };
 
     function clearLongPress(st){
@@ -2519,7 +2553,7 @@ loadHome();
       if(!e.touches || e.touches.length !== 1){ g = null; return; }
       const vid = pBox.querySelector("video"), ov = document.getElementById("mb-ov");
       if(!vid && !ov){ g = null; return; }
-      if(isCtrl(e.target)){ scheduleOvAutoHide(pBox); g = null; return; }
+      if(isCtrl(e.target)){ seekDragging = false; seekLockUntil = 0; scheduleOvAutoHide(pBox); g = null; return; }
       const t = e.touches[0], rect = pBox.getBoundingClientRect();
       const relX = (t.clientX - rect.left) / Math.max(1, rect.width);
       const isLeft = relX < 0.5;
@@ -2532,8 +2566,9 @@ loadHome();
         sx: t.clientX, sy: t.clientY, lx: t.clientX, ly: t.clientY, t0: Date.now(),
         rect, isLeft, zone, startVal, mode: null, lpActive: false,
         vid, prevRate: vid ? (vid.playbackRate || 1) : 1,
-        startTime: vid ? (vid.currentTime || 0) : 0, dur: vid && isFinite(vid.duration) ? vid.duration : 0,
-        targetTime: vid ? (vid.currentTime || 0) : 0
+        startTime: (Date.now() < seekLockUntil && seekLockDur > 0) ? seekLockTarget : (vid ? (vid.currentTime || 0) : 0),
+        dur: vid && isFinite(vid.duration) ? vid.duration : 0,
+        targetTime: (Date.now() < seekLockUntil && seekLockDur > 0) ? seekLockTarget : (vid ? (vid.currentTime || 0) : 0)
       };
       g = st;
       clearTimeout(lpTimer);
@@ -2568,15 +2603,18 @@ loadHome();
       }
       e.preventDefault(); e.stopPropagation();
       if(g.mode === "seek" && g.vid && g.dur > 0){
+        seekDragging = true;
+        clearTimeout(seekVisTimer);
         const ov = document.getElementById("mb-ov");
         if(ov) ov.classList.add("xb33-seek-vis");
         const deltaSec = (dx / Math.max(260, g.rect.width)) * 45;
         const target = Math.max(0, Math.min(g.dur, g.startTime + deltaSec));
         g.targetTime = target;
+        seekLockTarget = target;
+        seekLockDur = g.dur;
         syncGreenSeekBar(ov, target, g.dur, true);
+        startPinLoop();
         showHud(pBox, "seek", 0, { target, dur: g.dur, delta: target - g.startTime });
-        const now = Date.now();
-        if(now - lastSeekApply > 75){ lastSeekApply = now; try{ g.vid.currentTime = target; }catch(err){} }
       } else if(g.mode === "bright"){
         const span = Math.max(130, g.rect.height * 0.65);
         const nv = Math.max(2, Math.min(100, Math.round(g.startVal + (dy / span) * 100)));
@@ -2639,7 +2677,7 @@ loadHome();
       }
     }, { capture: true, passive: false });
 
-    pBox.addEventListener("touchcancel", () => { if(g){ clearLongPress(g); g = null; } }, { capture: true, passive: true });
+    pBox.addEventListener("touchcancel", () => { seekDragging = false; if(g){ clearLongPress(g); g = null; } }, { capture: true, passive: true });
     pBox.addEventListener("click", e => {
       if(Date.now() < suppressClickUntil && !isCtrl(e.target)){ e.stopImmediatePropagation(); e.preventDefault(); }
     }, true);
