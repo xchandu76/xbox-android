@@ -240,8 +240,10 @@ object XboxStreamProxy {
                         }
                     }
                     if (!rw.contains("<BaseURL", ignoreCase = true)) {
-                        rw = Regex("<MPD\\b[^>]*>", RegexOption.IGNORE_CASE).replaceFirst(rw) { m ->
-                            m.value + "\n<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(finalDir)}/</BaseURL>"
+                        val mpdMatch = Regex("<MPD\\b[^>]*>", RegexOption.IGNORE_CASE).find(rw)
+                        if (mpdMatch != null) {
+                            val ins = "\n<BaseURL>http://127.0.0.1:$port/dash/$id/${encUrl(finalDir)}/</BaseURL>"
+                            rw = rw.substring(0, mpdMatch.range.last + 1) + ins + rw.substring(mpdMatch.range.last + 1)
                         }
                     }
                     val bytes = rw.toByteArray(Charsets.UTF_8)
