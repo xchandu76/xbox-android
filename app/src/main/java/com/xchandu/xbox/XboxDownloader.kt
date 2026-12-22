@@ -336,6 +336,10 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
     private var loudnessEnhancer: LoudnessEnhancer? = null
 
     @JavascriptInterface
+    fun getProxyStreamUrl(url: String, headersJson: String): String =
+        XboxStreamProxy.register(url, headersJson)
+
+    @JavascriptInterface
     fun getFreeSpace(): String {
         return try {
             val st = StatFs(Environment.getDataDirectory().path)
