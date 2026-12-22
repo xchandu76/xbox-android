@@ -33,13 +33,30 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
 
     init { activeWebView = webView }
 
+    private class CancelledException : Exception("Cancelled")
+
+    data class DownloadTask(
+        val id: String,
+        val url: String,
+        val title: String,
+        val headersJson: String,
+        @Volatile var state: String = "downloading",
+        @Volatile var pct: Int = 1,
+        @Volatile var status: String = "Connecting...",
+        @Volatile var paused: Boolean = false,
+        @Volatile var cancelled: Boolean = false
+    )
+
     companion object {
         val streams = CopyOnWriteArrayList<JSONObject>()
         val debugLogs = CopyOnWriteArrayList<JSONObject>()
+        val tasks = ConcurrentHashMap<String, DownloadTask>()
+        val taskOrder = CopyOnWriteArrayList<String>()
         private val checked = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
         private val probePool = Executors.newFixedThreadPool(6)
         @Volatile var scannedCount = 0
         @Volatile var activeWebView: WebView? = null
+        private var lastNotifMs = 0L
 
         private val skipHosts = listOf(
             "themoviedb.org", "tmdb.org", "gstatic.com", "googleapis.com",
@@ -204,52 +221,185 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
     @JavascriptInterface fun getDebugLog(): String {
         val arr = JSONArray(); for (d in debugLogs) arr.put(d); return arr.toString()
     }
-    @JavascriptInterface fun getOfflineList(): String {
+
+    @JavascriptInterface
+    fun getActiveDownloads(): String {
+        val arr = JSONArray()
+        for (id in taskOrder) {
+            val t = tasks[id] ?: continue
+            arr.put(JSONObject().apply {
+                put("id", t.id); put("title", t.title); put("pct", t.pct)
+                put("status", t.status); put("state", t.state)
+            })
+        }
+        return arr.toString()
+    }
+
+    @JavascriptInterface
+    fun getOfflineList(): String {
         val f = File(ctx.filesDir, "xbox_offline.json")
-        return if (f.exists()) f.readText() else "[]"
+        if (!f.exists()) return "[]"
+        return try {
+            val arr = JSONArray(f.readText())
+            val valid = JSONArray()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val u = o.optString("url", "")
+                val path = u.removePrefix("file://")
+                if (path.isNotEmpty() && File(path).exists()) valid.put(o)
+            }
+            if (valid.length() != arr.length()) f.writeText(valid.toString())
+            valid.toString()
+        } catch (_: Exception) { "[]" }
+    }
+
+    @JavascriptInterface
+    fun pauseDownload(id: String) {
+        val t = tasks[id] ?: return
+        if (t.state == "downloading") {
+            t.paused = true
+            t.state = "paused"
+            sendProgress(t, t.pct, "Paused (${t.pct}%)", "paused", forceNotif = true)
+        }
+    }
+
+    @JavascriptInterface
+    fun resumeDownload(id: String) {
+        val t = tasks[id] ?: return
+        if (t.state == "paused") {
+            t.paused = false
+            t.state = "downloading"
+            sendProgress(t, t.pct, "Resuming (${t.pct}%)...", "downloading", forceNotif = true)
+        }
+    }
+
+    @JavascriptInterface
+    fun cancelDownload(id: String) {
+        val t = tasks[id] ?: return
+        t.cancelled = true
+        t.paused = false
+        t.state = "cancelled"
+        tasks.remove(id)
+        taskOrder.remove(id)
+        sendProgress(t, 0, "Cancelled", "cancelled", forceNotif = true)
+    }
+
+    @JavascriptInterface
+    fun retryDownload(id: String) {
+        val t = tasks[id] ?: return
+        t.cancelled = false
+        t.paused = false
+        t.state = "downloading"
+        t.pct = 1
+        t.status = "Retrying..."
+        runDownload(t)
+    }
+
+    @JavascriptInterface
+    fun deleteOffline(fileUrl: String): Boolean {
+        return try {
+            val path = fileUrl.removePrefix("file://")
+            val target = File(path)
+            if (target.exists()) {
+                val offDir = ctx.getExternalFilesDir("offline")
+                if (offDir != null && target.parentFile != null &&
+                    target.parentFile!!.parentFile?.absolutePath == offDir.absolutePath
+                ) {
+                    target.parentFile!!.deleteRecursively()
+                } else {
+                    target.delete()
+                }
+            }
+            val f = File(ctx.filesDir, "xbox_offline.json")
+            if (f.exists()) {
+                val arr = JSONArray(f.readText())
+                val out = JSONArray()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    if (o.optString("url") != fileUrl) out.put(o)
+                }
+                f.writeText(out.toString())
+            }
+            true
+        } catch (_: Exception) { false }
     }
 
     @JavascriptInterface
     fun startDownloadJson(url: String, title: String, headersJson: String) {
         val id = "dl_" + System.currentTimeMillis()
-        val safe = title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").take(48).trim()
+        val cleanTitle = title.trim().ifEmpty { "Xbox_Video" }
+        val task = DownloadTask(id, url, cleanTitle, headersJson)
+        tasks[id] = task
+        taskOrder.add(0, id)
+        runDownload(task)
+    }
+
+    @JavascriptInterface
+    fun startDownload(url: String, title: String, referer: String, ua: String) {
+        val j = JSONObject().apply {
+            if (referer.isNotEmpty()) put("Referer", referer)
+            if (ua.isNotEmpty()) put("User-Agent", ua)
+        }
+        startDownloadJson(url, title, j.toString())
+    }
+
+    private fun runDownload(task: DownloadTask) {
+        val safe = task.title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").take(48).trim().ifEmpty { "Xbox_Video" }
         val hdrs = HashMap<String, String>()
         try {
-            val jo = JSONObject(headersJson)
+            val jo = JSONObject(task.headersJson)
             val it = jo.keys()
             while (it.hasNext()) { val k = it.next(); hdrs[k] = jo.optString(k) }
         } catch (_: Exception) {}
-        sendProgress(id, title, 1, "Connecting...")
+
+        sendProgress(task, 1, "Connecting...", "downloading", forceNotif = true)
         thread {
             try {
-                val conn = openConn(url, hdrs)
+                checkState(task)
+                val conn = openConn(task.url, hdrs)
                 val ct = (conn.contentType ?: "").lowercase()
                 val rawIn = conn.inputStream
                 val inp = if (conn.contentEncoding?.equals("gzip", true) == true) GZIPInputStream(rawIn) else rawIn
-                val isManifest = url.lowercase().contains(".m3u8") || url.lowercase().contains(".mpd") ||
+                val isManifest = task.url.lowercase().contains(".m3u8") || task.url.lowercase().contains(".mpd") ||
                     ct.contains("mpegurl") || ct.contains("dash+xml") || ct.contains("xml") || ct.contains("text/")
                 if (isManifest) {
                     val txt = inp.bufferedReader().use { it.readText() }
                     conn.disconnect()
                     when {
-                        txt.contains("<MPD") -> downloadDash(id, url, txt, title, safe, hdrs)
-                        txt.contains("#EXTM3U") || txt.contains("#EXTINF") -> downloadHls(id, url, txt, title, safe, hdrs)
-                        else -> downloadMp4(id, url, title, safe, hdrs)
+                        txt.contains("<MPD") -> downloadDash(task, txt, safe, hdrs)
+                        txt.contains("#EXTM3U") || txt.contains("#EXTINF") -> downloadHls(task, txt, safe, hdrs)
+                        else -> downloadMp4(task, safe, hdrs)
                     }
                 } else {
                     inp.close(); conn.disconnect()
-                    downloadMp4(id, url, title, safe, hdrs)
+                    downloadMp4(task, safe, hdrs)
                 }
+            } catch (_: CancelledException) {
+                tasks.remove(task.id)
+                taskOrder.remove(task.id)
+                sendProgress(task, 0, "Cancelled", "cancelled", forceNotif = true)
             } catch (e: Exception) {
-                sendProgress(id, title, 0, "Failed: ${e.message?.take(42)}")
+                if (task.cancelled) {
+                    tasks.remove(task.id)
+                    taskOrder.remove(task.id)
+                    sendProgress(task, 0, "Cancelled", "cancelled", forceNotif = true)
+                } else {
+                    sendProgress(task, task.pct, "Failed: ${e.message?.take(42)}", "failed", forceNotif = true)
+                }
             }
         }
     }
 
-    @JavascriptInterface
-    fun startDownload(url: String, title: String, referer: String, ua: String) {
-        val j = JSONObject().apply { if (referer.isNotEmpty()) put("Referer", referer); if (ua.isNotEmpty()) put("User-Agent", ua) }
-        startDownloadJson(url, title, j.toString())
+    private fun checkState(task: DownloadTask) {
+        if (task.cancelled) throw CancelledException()
+        if (task.paused) {
+            sendProgress(task, task.pct, "Paused (${task.pct}%)", "paused", forceNotif = true)
+            while (task.paused && !task.cancelled) {
+                try { Thread.sleep(250) } catch (_: InterruptedException) {}
+            }
+            if (task.cancelled) throw CancelledException()
+            sendProgress(task, task.pct, "Resuming (${task.pct}%)...", "downloading", forceNotif = true)
+        }
     }
 
     private fun openConn(u: String, hdrs: Map<String, String>): HttpURLConnection {
@@ -273,37 +423,52 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         return txt
     }
 
-    private fun downloadMp4(id: String, u: String, title: String, safe: String, hdrs: Map<String, String>) {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
-        if (!dir.exists()) dir.mkdirs()
-        val out = File(dir, "$safe.mp4")
-        val conn = openConn(u, hdrs)
-        val total = conn.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
-        var done = 0L; var last = -1
-        conn.inputStream.use { inp ->
-            FileOutputStream(out).use { fos ->
-                val buf = ByteArray(16384)
-                while (true) {
-                    val n = inp.read(buf); if (n <= 0) break
-                    fos.write(buf, 0, n); done += n
-                    val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(1, 99) else 50
-                    if (pct != last) { last = pct; sendProgress(id, title, pct, "Downloading $pct%") }
-                }
-            }
-        }
-        saveMeta(title, "file://${out.absolutePath}", "${out.length() / 1048576} MB • MP4")
-        sendProgress(id, title, 100, "Done")
+    private fun uniqueFile(dir: File, baseName: String, ext: String): File {
+        var f = File(dir, "$baseName.$ext")
+        if (!f.exists()) return f
+        return File(dir, "${baseName}_${System.currentTimeMillis() % 10000}.$ext")
     }
 
-    private fun downloadDash(id: String, mpdUrl: String, mpdXml: String, title: String, safe: String, hdrs: Map<String, String>) {
+    private fun downloadMp4(task: DownloadTask, safe: String, hdrs: Map<String, String>) {
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
+        if (!dir.exists()) dir.mkdirs()
+        val out = uniqueFile(dir, safe, "mp4")
+        val conn = openConn(task.url, hdrs)
+        val total = conn.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+        var done = 0L; var last = -1
+        try {
+            conn.inputStream.use { inp ->
+                FileOutputStream(out).use { fos ->
+                    val buf = ByteArray(16384)
+                    while (true) {
+                        checkState(task)
+                        val n = inp.read(buf); if (n <= 0) break
+                        fos.write(buf, 0, n); done += n
+                        val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(1, 99) else 50
+                        if (pct != last) { last = pct; sendProgress(task, pct, "Downloading $pct%", "downloading") }
+                    }
+                }
+            }
+            saveMeta(task.title, "file://${out.absolutePath}", "${out.length() / 1048576} MB • MP4")
+            tasks.remove(task.id); taskOrder.remove(task.id)
+            sendProgress(task, 100, "Done", "done", forceNotif = true)
+        } catch (e: Exception) {
+            out.delete()
+            throw e
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun downloadDash(task: DownloadTask, mpdXml: String, safe: String, hdrs: Map<String, String>) {
         val cleanXml = mpdXml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(ByteArrayInputStream(cleanXml.toByteArray(Charsets.UTF_8)))
         val mpdEl = doc.documentElement
         val mpdDurSec = parseIsoDurationSec(mpdEl.getAttribute("mediaPresentationDuration"))
 
-        val videoUrls = extractDashTrack(mpdEl, mpdUrl, mpdDurSec, "video")
-        val audioUrls = extractDashTrack(mpdEl, mpdUrl, mpdDurSec, "audio")
+        val videoUrls = extractDashTrack(mpdEl, task.url, mpdDurSec, "video")
+        val audioUrls = extractDashTrack(mpdEl, task.url, mpdDurSec, "audio")
         if (videoUrls.isEmpty()) throw Exception("No DASH video track found")
 
         val tmpDir = File(ctx.cacheDir, "dash_${System.currentTimeMillis()}")
@@ -314,26 +479,26 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         var doneSegs = 0
 
         try {
-            downloadSegList(videoUrls, vFile, hdrs) {
+            downloadSegList(task, videoUrls, vFile, hdrs) {
                 doneSegs++
                 val pct = ((doneSegs * 92) / totalSegs.coerceAtLeast(1)).coerceIn(1, 92)
-                sendProgress(id, title, pct, "Video $pct% ($doneSegs/$totalSegs)")
+                sendProgress(task, pct, "Video $pct% ($doneSegs/$totalSegs)", "downloading")
             }
             val hasAudio = audioUrls.isNotEmpty()
             if (hasAudio) {
-                downloadSegList(audioUrls, aFile, hdrs) {
+                downloadSegList(task, audioUrls, aFile, hdrs) {
                     doneSegs++
                     val pct = ((doneSegs * 94) / totalSegs.coerceAtLeast(1)).coerceIn(1, 94)
-                    sendProgress(id, title, pct, "Audio $pct% ($doneSegs/$totalSegs)")
+                    sendProgress(task, pct, "Audio $pct% ($doneSegs/$totalSegs)", "downloading")
                 }
             }
-
+            checkState(task)
             val outDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Xbox")
             if (!outDir.exists()) outDir.mkdirs()
-            val outFile = File(outDir, "$safe.mp4")
+            val outFile = uniqueFile(outDir, safe, "mp4")
 
             if (hasAudio && aFile.length() > 0) {
-                sendProgress(id, title, 96, "Merging Video + Audio...")
+                sendProgress(task, 96, "Merging Video + Audio...", "downloading", forceNotif = true)
                 try {
                     muxVideoAndAudio(vFile, aFile, outFile)
                 } catch (_: Exception) {
@@ -343,19 +508,22 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 vFile.copyTo(outFile, overwrite = true)
             }
 
-            saveMeta(title, "file://${outFile.absolutePath}", "${outFile.length() / 1048576} MB • MP4 HD")
-            sendProgress(id, title, 100, "Done")
+            saveMeta(task.title, "file://${outFile.absolutePath}", "${outFile.length() / 1048576} MB • MP4 HD")
+            tasks.remove(task.id); taskOrder.remove(task.id)
+            sendProgress(task, 100, "Done", "done", forceNotif = true)
         } finally {
             tmpDir.deleteRecursively()
         }
     }
 
-    private fun downloadSegList(urls: List<String>, outFile: File, hdrs: Map<String, String>, onSegDone: () -> Unit) {
+    private fun downloadSegList(task: DownloadTask, urls: List<String>, outFile: File, hdrs: Map<String, String>, onSegDone: () -> Unit) {
         FileOutputStream(outFile).use { fos ->
             val buf = ByteArray(16384)
             for (i in urls.indices) {
+                checkState(task)
                 var ok = false
                 for (attempt in 1..2) {
+                    checkState(task)
                     var c: HttpURLConnection? = null
                     try {
                         c = openConn(urls[i], hdrs)
@@ -364,11 +532,14 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                         if (code !in 200..299) throw Exception("HTTP $code")
                         c.inputStream.use { inp ->
                             while (true) {
+                                checkState(task)
                                 val n = inp.read(buf); if (n <= 0) break
                                 fos.write(buf, 0, n)
                             }
                         }
                         ok = true; break
+                    } catch (ce: CancelledException) {
+                        throw ce
                     } catch (e: Exception) {
                         if (attempt == 2) throw Exception("Seg $i: ${e.message?.take(24)}")
                     } finally {
@@ -480,9 +651,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
                 val matches = asType == wantType || asMime.startsWith("$wantType/") || rMime.startsWith("$wantType/")
                 if (!matches) continue
                 val bw = repEl.getAttribute("bandwidth").toLongOrNull() ?: 0L
-                if (bestRep == null || bw > bestBw) {
-                    bestBw = bw; bestAs = asEl; bestRep = repEl
-                }
+                if (bestRep == null || bw > bestBw) { bestBw = bw; bestAs = asEl; bestRep = repEl }
             }
         }
         val asEl = bestAs ?: return emptyList()
@@ -550,8 +719,8 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         return out
     }
 
-    private fun downloadHls(id: String, u: String, firstTxt: String, title: String, safe: String, hdrs: Map<String, String>) {
-        var playUrl = u; var txt = firstTxt
+    private fun downloadHls(task: DownloadTask, firstTxt: String, safe: String, hdrs: Map<String, String>) {
+        var playUrl = task.url; var txt = firstTxt
         if (txt.contains("#EXT-X-STREAM-INF")) {
             val l = txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
             if (l.isNotEmpty()) { playUrl = URL(URL(playUrl), l.last()).toString(); txt = readTextConn(playUrl, hdrs) }
@@ -565,35 +734,45 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         val local = StringBuilder(); var idx = 0; var bytes = 0L
         val keyRegex = Regex("""URI="([^"]+)"""")
 
-        for (raw in txt.lines()) {
-            val ln = raw.trim(); if (ln.isEmpty()) continue
-            if (ln.startsWith("#EXT-X-KEY") && ln.contains("URI=\"")) {
-                val m = keyRegex.find(ln)
-                if (m != null) {
-                    val kf = File(dir, "key_$idx.key")
-                    openConn(URL(base, m.groupValues[1]).toString(), hdrs).inputStream.use { i -> FileOutputStream(kf).use { o -> i.copyTo(o) } }
-                    local.append(ln.replace(m.groupValues[1], kf.name)).append("\n")
-                } else local.append(ln).append("\n")
-            } else if (ln.startsWith("#")) {
-                local.append(ln).append("\n")
-            } else {
-                val sf = File(dir, "s_$idx.ts")
-                var ok = false
-                for (attempt in 1..2) {
-                    try {
-                        openConn(URL(base, ln).toString(), hdrs).inputStream.use { i -> FileOutputStream(sf).use { o -> i.copyTo(o) } }
-                        ok = true; break
-                    } catch (_: Exception) { if (attempt == 2) throw Exception("Segment $idx failed") }
+        try {
+            for (raw in txt.lines()) {
+                val ln = raw.trim(); if (ln.isEmpty()) continue
+                if (ln.startsWith("#EXT-X-KEY") && ln.contains("URI=\"")) {
+                    val m = keyRegex.find(ln)
+                    if (m != null) {
+                        val kf = File(dir, "key_$idx.key")
+                        openConn(URL(base, m.groupValues[1]).toString(), hdrs).inputStream.use { i -> FileOutputStream(kf).use { o -> i.copyTo(o) } }
+                        local.append(ln.replace(m.groupValues[1], kf.name)).append("\n")
+                    } else local.append(ln).append("\n")
+                } else if (ln.startsWith("#")) {
+                    local.append(ln).append("\n")
+                } else {
+                    checkState(task)
+                    val sf = File(dir, "s_$idx.ts")
+                    var ok = false
+                    for (attempt in 1..2) {
+                        checkState(task)
+                        try {
+                            openConn(URL(base, ln).toString(), hdrs).inputStream.use { i -> FileOutputStream(sf).use { o -> i.copyTo(o) } }
+                            ok = true; break
+                        } catch (ce: CancelledException) {
+                            throw ce
+                        } catch (_: Exception) { if (attempt == 2) throw Exception("Segment $idx failed") }
+                    }
+                    if (ok) bytes += sf.length()
+                    local.append("s_$idx.ts\n"); idx++
+                    val pct = ((idx * 100) / segs.size).coerceIn(1, 99)
+                    sendProgress(task, pct, "Downloading $pct% ($idx/${segs.size})", "downloading")
                 }
-                if (ok) bytes += sf.length()
-                local.append("s_$idx.ts\n"); idx++
-                val pct = ((idx * 100) / segs.size).coerceIn(1, 99)
-                sendProgress(id, title, pct, "Downloading $pct% ($idx/${segs.size})")
             }
+            val m3u = File(dir, "index.m3u8"); m3u.writeText(local.toString())
+            saveMeta(task.title, "file://${m3u.absolutePath}", "${bytes / 1048576} MB • Offline HD")
+            tasks.remove(task.id); taskOrder.remove(task.id)
+            sendProgress(task, 100, "Done", "done", forceNotif = true)
+        } catch (e: Exception) {
+            dir.deleteRecursively()
+            throw e
         }
-        val m3u = File(dir, "index.m3u8"); m3u.writeText(local.toString())
-        saveMeta(title, "file://${m3u.absolutePath}", "${bytes / 1048576} MB • Offline HD")
-        sendProgress(id, title, 100, "Done")
     }
 
     private fun saveMeta(title: String, url: String, info: String) {
@@ -604,9 +783,21 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         f.writeText(out.toString())
     }
 
-    private fun sendProgress(id: String, title: String, pct: Int, status: String) {
-        val t = title.replace("\\", "").replace("'", "")
-        val st = status.replace("\\", "").replace("'", "")
-        webView.post { webView.evaluateJavascript("window._dlProgress && window._dlProgress('$id','$t',$pct,'$st');", null) }
+    private fun sendProgress(task: DownloadTask, pct: Int, status: String, state: String, forceNotif: Boolean = false) {
+        task.pct = pct
+        task.status = status
+        task.state = state
+
+        val now = System.currentTimeMillis()
+        val activeCnt = tasks.values.count { it.state == "downloading" || it.state == "paused" }
+        if (activeCnt == 0) {
+            DownloadForegroundService.stop(ctx)
+        } else if (forceNotif || now - lastNotifMs > 900L) {
+            lastNotifMs = now
+            DownloadForegroundService.update(ctx, task.title, pct, status, activeCnt)
+        }
+
+        val js = "window._dlProgress && window._dlProgress(${JSONObject.quote(task.id)},${JSONObject.quote(task.title)},$pct,${JSONObject.quote(status)},${JSONObject.quote(state)});"
+        webView.post { webView.evaluateJavascript(js, null) }
     }
 }
