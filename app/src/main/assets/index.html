@@ -3067,12 +3067,13 @@ loadHome();
 <!-- XBOX_V40_START -->
 <style>
 /* 1. Top Solid Black Status-Bar Patti (Portrait Only — Landscape 100% Untouched) */
-#xb42-top-bar{position:fixed;top:0;left:0;right:0;height:max(38px,env(safe-area-inset-top));background:#000;z-index:99990;pointer-events:none}
+#xb42-top-bar{display:none;position:fixed;top:0;left:0;right:0;height:max(38px,env(safe-area-inset-top));background:#000;z-index:99990;pointer-events:none}
+body.xb45-modal-open:not(.land-mode) #xb42-top-bar{display:block !important}
 body.land-mode #xb42-top-bar{display:none !important}
 @media (orientation:landscape){#xb42-top-bar{display:none !important}}
 body:not(.land-mode) #modal{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important;background:#000 !important}
 body:not(.land-mode) #p-box{position:sticky !important;top:0 !important;z-index:65 !important;background:#000 !important}
-body:not(.land-mode) #page-home,body:not(.land-mode) #page-downloads,body:not(.land-mode) #page-me,body:not(.land-mode) #page-live{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important}
+/* Home & Me padding restored to original */
 
 /* 2. Horizontal Single-Line Server Chips + Upcoming Banner + Switch Server */
 #srv-chips{display:flex !important;flex-wrap:nowrap !important;gap:8px !important;overflow-x:auto !important;overflow-y:hidden !important;scrollbar-width:none !important;-webkit-overflow-scrolling:touch !important;padding:2px 2px 6px !important}
@@ -3301,7 +3302,7 @@ body.land-mode #xb44-pset-btn{display:none !important}
       }
     });
     homeCleaned = true;
-    if(changed){ try{ if(typeof renderHome === "function") renderHome(); }catch(e){} }
+    /* keep Home widgets intact */
     renderComingSoonSection();
   }
 
@@ -3705,5 +3706,276 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V40_END -->
 
+
+<!-- XBOX_V45_START -->
+<style>
+/* 1. Home: Poster goes full bleed under status bar + MovieBox feathered blur merge */
+#page-home{padding-top:0 !important;margin-top:0 !important}
+#hero-slot{margin-top:0 !important;padding-top:0 !important}
+#page-home .topbar{
+  position:fixed !important;top:0 !important;left:0 !important;right:0 !important;
+  z-index:60 !important;padding-top:38px !important;padding-bottom:10px !important;
+  background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  border:none !important;box-shadow:none !important;isolation:isolate;
+}
+#page-home .topbar::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:148px;pointer-events:none;z-index:-1;
+  background:linear-gradient(to bottom,rgba(0,0,0,.78) 0%,rgba(0,0,0,.48) 46%,rgba(0,0,0,.18) 74%,rgba(0,0,0,0) 100%);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.45) 76%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.45) 76%,transparent 100%);
+  transition:background .25s ease;
+}
+#page-home .topbar.xb45-scrolled::before{
+  height:122px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.95) 0%,rgba(0,0,0,.84) 72%,rgba(0,0,0,0) 100%);
+}
+
+/* 2. Dual-Layer Smooth Hero Banner (2s Crossfade + Smooth Card Sync) */
+.hero-mb{position:relative !important;width:100% !important;height:408px !important;overflow:hidden !important;background:#000 !important;margin:0 0 8px !important;border-radius:0 !important}
+.xb45-bg-layer{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;
+  opacity:0;transform:scale(1.06);
+  transition:opacity .68s cubic-bezier(.4,0,.2,1),transform 2.2s ease-out;
+  will-change:opacity,transform;
+}
+.xb45-bg-layer.active{opacity:1;transform:scale(1)}
+.hero-mb .hero-grad{
+  position:absolute !important;inset:0 !important;z-index:2 !important;pointer-events:none !important;
+  background:linear-gradient(to bottom,
+    rgba(0,0,0,.52) 0%,
+    rgba(0,0,0,.12) 26%,
+    rgba(0,0,0,0) 44%,
+    rgba(0,0,0,.38) 68%,
+    rgba(0,0,0,.88) 88%,
+    #000 100%) !important;
+}
+.hero-strip{
+  position:absolute !important;left:0 !important;right:0 !important;bottom:10px !important;z-index:5 !important;
+  display:flex !important;gap:10px !important;overflow-x:auto !important;padding:0 12px !important;
+  scrollbar-width:none !important;scroll-snap-type:x mandatory !important;scroll-behavior:smooth !important;
+  -webkit-overflow-scrolling:touch !important;
+}
+.hero-strip::-webkit-scrollbar{display:none !important}
+.hero-slide{
+  min-width:82% !important;max-width:82% !important;scroll-snap-align:center !important;
+  background:rgba(18,21,29,.82) !important;backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important;
+  border:1px solid rgba(255,255,255,.10) !important;border-radius:13px !important;
+  padding:8px 10px !important;display:flex !important;align-items:center !important;gap:10px !important;
+  flex-shrink:0 !important;transition:border-color .35s ease !important;
+}
+.hero-slide.xb45-cur{border-color:rgba(0,230,118,.48) !important}
+.hero-slide img{width:46px !important;height:62px !important;border-radius:8px !important;object-fit:cover !important;flex-shrink:0 !important}
+.xb45-hplay{width:36px;height:36px;border-radius:50%;background:#00E676;color:#07110d;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;flex-shrink:0;box-shadow:0 3px 10px rgba(0,230,118,.35)}
+
+/* 3. Search Bar: Slight clean downward shift so frame never clips at top */
+#page-search .topbar, .xb41-search-hdr{
+  padding-top:max(46px, calc(env(safe-area-inset-top) + 10px)) !important;
+  padding-bottom:10px !important;
+}
+</style>
+<script>
+(function(){
+  const TMDB_KEY = "4f298a53e552283bee957836a529baec";
+  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+  // Disable old hero slider so our smooth 2s slider owns it cleanly
+  window.startHeroSlider = function(){};
+
+  function getIso(offsetDays){
+    const d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+  const TODAY = getIso(0);
+  const RECENT_FROM = getIso(-210);
+
+  // Sync top black patti strictly to Player Modal open state (Portrait only)
+  function syncModalTopBar(){
+    const modal = document.getElementById("modal");
+    const open = !!(modal && getComputedStyle(modal).display !== "none");
+    document.body.classList.toggle("xb45-modal-open", open);
+    const home = document.getElementById("page-home");
+    const tb = home && home.querySelector(".topbar");
+    if(tb) tb.classList.toggle("xb45-scrolled", (home.scrollTop || window.scrollY || 0) > 40);
+  }
+  const homeEl = document.getElementById("page-home");
+  if(homeEl) homeEl.addEventListener("scroll", syncModalTopBar, { passive: true });
+  window.addEventListener("scroll", syncModalTopBar, { passive: true });
+  setInterval(syncModalTopBar, 300);
+
+  function normHeroItem(raw, forcedType){
+    if(!raw) return null;
+    const tp = forcedType || (raw.media_type === "tv" || raw.type === "tv" ? "tv" : "movie");
+    const p = raw.poster_path || "";
+    const b = raw.backdrop_path || "";
+    const pUrl = p ? "https://image.tmdb.org/t/p/w342" + p : (raw.poster_url || raw.poster || raw.img || "");
+    const bUrl = b ? "https://image.tmdb.org/t/p/w1280" + b : (raw.backdrop_url || raw.backdrop || pUrl);
+    if(!pUrl || !bUrl) return null;
+    const rd = String((tp === "tv" ? raw.first_air_date : raw.release_date) || raw.release_date || "").slice(0, 10);
+    if(rd && /^\d{4}-\d{2}-\d{2}$/.test(rd) && rd > TODAY) return null;
+    const yr = rd.slice(0, 4) || String(raw.release_year || raw.year || "2026");
+    const ttl = (tp === "tv" ? (raw.name || raw.title) : (raw.title || raw.name)) || "Featured";
+    const rt = raw.vote_average ? Number(raw.vote_average).toFixed(1) : String(raw.rating || "7.5");
+    return {
+      id: raw.id || raw.tmdb_id, tmdb_id: raw.id || raw.tmdb_id,
+      type: tp, media_type: tp, title: ttl, name: ttl,
+      poster: pUrl, poster_url: pUrl, poster_path: p, img: pUrl,
+      backdrop: bUrl, backdrop_url: bUrl, backdrop_path: b,
+      rating: rt, vote_average: parseFloat(rt) || 7.5,
+      year: yr, release_year: yr, release_date: rd, first_air_date: rd,
+      overview: raw.overview || "",
+      langTag: raw.original_language === "hi" ? "Hindi" : (raw.original_language === "ta" || raw.original_language === "te" || raw.original_language === "ml" || raw.original_language === "kn" ? "South" : (tp === "tv" ? "Web Series" : "Movie"))
+    };
+  }
+
+  async function fetchFreshHeroMix(){
+    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
+    const urls = [
+      mk(`/discover/movie?with_origin_country=IN&primary_release_date.gte=${RECENT_FROM}&primary_release_date.lte=${TODAY}&sort_by=popularity.desc&page=1`),
+      mk(`/discover/movie?primary_release_date.gte=${RECENT_FROM}&primary_release_date.lte=${TODAY}&vote_count.gte=40&sort_by=popularity.desc&page=1`),
+      mk(`/discover/tv?with_origin_country=IN&without_genres=10766,10767,10763&first_air_date.lte=${TODAY}&sort_by=popularity.desc&page=1`),
+      mk(`/discover/tv?first_air_date.gte=${RECENT_FROM}&first_air_date.lte=${TODAY}&without_genres=10766,10767,10763&vote_count.gte=25&sort_by=popularity.desc&page=1`),
+      mk(`/trending/all/week?page=1`)
+    ];
+    const res = await Promise.allSettled(urls.map(u => fetch(u).then(r => r.json())));
+    const buckets = [
+      (res[0].status === "fulfilled" && res[0].value ? res[0].value.results || [] : []).map(x => normHeroItem(x, "movie")).filter(Boolean),
+      (res[1].status === "fulfilled" && res[1].value ? res[1].value.results || [] : []).map(x => normHeroItem(x, "movie")).filter(Boolean),
+      (res[2].status === "fulfilled" && res[2].value ? res[2].value.results || [] : []).map(x => normHeroItem(x, "tv")).filter(Boolean),
+      (res[3].status === "fulfilled" && res[3].value ? res[3].value.results || [] : []).map(x => normHeroItem(x, "tv")).filter(Boolean),
+      (res[4].status === "fulfilled" && res[4].value ? res[4].value.results || [] : []).filter(x => x && x.backdrop_path && (x.media_type === "movie" || x.media_type === "tv")).map(x => normHeroItem(x, x.media_type)).filter(Boolean)
+    ];
+
+    const seen = new Set(), mixed = [], ptrs = buckets.map(() => 0);
+    let progress = true;
+    while(progress && mixed.length < 22){
+      progress = false;
+      for(let i = 0; i < buckets.length && mixed.length < 22; i++){
+        const b = buckets[i];
+        while(ptrs[i] < b.length){
+          const it = b[ptrs[i]++];
+          const k = it.type + "_" + it.id;
+          if(!it.id || seen.has(k) || !it.backdrop_path) continue;
+          seen.add(k); mixed.push(it); progress = true; break;
+        }
+      }
+    }
+    return mixed;
+  }
+  let heroItems = [], heroIdx = 0, activeLayer = 0, heroTimer = null, touchPausedUntil = 0, scrollSyncTm = null;
+
+  function showHeroSlide(idx, scrollCard){
+    if(!heroItems.length) return;
+    heroIdx = ((idx % heroItems.length) + heroItems.length) % heroItems.length;
+    const it = heroItems[heroIdx];
+    const bgA = document.getElementById("xb45-bg-a");
+    const bgB = document.getElementById("xb45-bg-b");
+    if(bgA && bgB){
+      const nextLayer = activeLayer === 0 ? 1 : 0;
+      const incoming = nextLayer === 0 ? bgA : bgB;
+      const outgoing = activeLayer === 0 ? bgA : bgB;
+      const src = it.backdrop_url || it.poster_url;
+      if(incoming.src !== src) incoming.src = src;
+      incoming.classList.add("active");
+      outgoing.classList.remove("active");
+      activeLayer = nextLayer;
+    }
+    const strip = document.getElementById("xb45-hero-strip");
+    if(strip){
+      const cards = strip.querySelectorAll(".hero-slide");
+      cards.forEach((c, i) => c.classList.toggle("xb45-cur", i === heroIdx));
+      if(scrollCard && cards[heroIdx]){
+        const c = cards[heroIdx];
+        const targetLeft = Math.max(0, c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2);
+        strip.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
+    }
+    // Preload next slide backdrop so 2s transition is instant
+    const nxt = heroItems[(heroIdx + 1) % heroItems.length];
+    if(nxt && nxt.backdrop_url){ const im = new Image(); im.src = nxt.backdrop_url; }
+  }
+
+  function mountSmoothHero(list){
+    const slot = document.getElementById("hero-slot");
+    if(!slot || !list || !list.length) return;
+    heroItems = list;
+    heroIdx = 0; activeLayer = 0;
+    try{ if(typeof homeData !== "undefined" && homeData) homeData.hero = list; }catch(e){}
+
+    const h0 = list[0];
+    const slidesHtml = list.map((h, i) => {
+      const enc = encodeURIComponent(JSON.stringify(h));
+      return `<div class="hero-slide ${i === 0 ? "xb45-cur" : ""}" data-hi="${i}" onclick="openItem('${enc}')">` +
+        `<img src="${esc(h.poster_url)}" loading="lazy" alt="">` +
+        `<div class="hero-info">` +
+          `<div class="hero-title">${esc(h.title)}</div>` +
+          `<div class="hero-sub">📺 ${esc(h.langTag || (h.type === "tv" ? "Series" : "Movie"))} • ★ ${esc(h.rating)} • ${esc(h.release_year)}</div>` +
+        `</div>` +
+        `<div class="xb45-hplay">▶</div>` +
+      `</div>`;
+    }).join("");
+
+    slot.innerHTML =
+      `<div class="hero-mb">` +
+        `<img class="xb45-bg-layer active" id="xb45-bg-a" src="${esc(h0.backdrop_url)}" alt="">` +
+        `<img class="xb45-bg-layer" id="xb45-bg-b" src="${esc(list[1] ? list[1].backdrop_url : h0.backdrop_url)}" alt="">` +
+        `<div class="hero-grad"></div>` +
+        `<div class="hero-strip" id="xb45-hero-strip">${slidesHtml}</div>` +
+      `</div>`;
+
+    const strip = document.getElementById("xb45-hero-strip");
+    if(strip){
+      strip.addEventListener("touchstart", () => { touchPausedUntil = Date.now() + 4500; }, { passive: true });
+      strip.addEventListener("scroll", () => {
+        if(Date.now() > touchPausedUntil) return;
+        clearTimeout(scrollSyncTm);
+        scrollSyncTm = setTimeout(() => {
+          const mid = strip.scrollLeft + strip.clientWidth / 2;
+          let best = heroIdx, bestD = 1e9;
+          strip.querySelectorAll(".hero-slide").forEach((c, i) => {
+            const d = Math.abs((c.offsetLeft + c.offsetWidth / 2) - mid);
+            if(d < bestD){ bestD = d; best = i; }
+          });
+          if(best !== heroIdx) showHeroSlide(best, false);
+        }, 120);
+      }, { passive: true });
+    }
+
+    clearInterval(heroTimer);
+    heroTimer = setInterval(() => {
+      if(heroItems.length < 2) return;
+      if(Date.now() < touchPausedUntil) return;
+      if(document.body.classList.contains("xb45-modal-open")) return;
+      const hp = document.getElementById("page-home");
+      if(hp && (getComputedStyle(hp).display === "none" || hp.offsetParent === null)) return;
+      showHeroSlide(heroIdx + 1, true);
+    }, 2000);
+  }
+
+  // Immediately upgrade existing hero if present, then swap in fresh Worldwide + Indian mix
+  let booted = false;
+  function initHero(){
+    if(booted) return;
+    if(!document.getElementById("hero-slot")) return;
+    booted = true;
+    try{
+      if(typeof homeData !== "undefined" && homeData && Array.isArray(homeData.hero) && homeData.hero.length){
+        const existing = homeData.hero.map(x => normHeroItem(x)).filter(Boolean);
+        if(existing.length) mountSmoothHero(existing);
+      }
+    }catch(e){}
+    fetchFreshHeroMix().then(mix => {
+      if(mix && mix.length >= 4) mountSmoothHero(mix);
+    }).catch(() => {});
+  }
+
+  setTimeout(initHero, 350);
+  setInterval(() => {
+    if(!booted) initHero();
+    else if(heroItems.length && !document.getElementById("xb45-bg-a")) mountSmoothHero(heroItems);
+  }, 1100);
+})();
+</script>
+<!-- XBOX_V45_END -->
 
 </body></html>
