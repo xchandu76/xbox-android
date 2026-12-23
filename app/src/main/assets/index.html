@@ -3978,28 +3978,38 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V45_END -->
 
+
+
 <!-- XBOX_V46_START -->
 <style>
+#xb47-inline-dl{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#00E676;color:#07110d;border:none;border-radius:20px;
+  padding:8px 15px;font-size:13px;font-weight:900;cursor:pointer;
+  white-space:nowrap;flex-shrink:0;margin-left:2px;
+}
+#xb47-inline-dl.waiting{background:#181d28;color:#00E676;border:1px solid #00E676}
+
 #xb46-ap-dl-btn{
-  position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);
-  z-index:999992;display:none;align-items:center;gap:8px;
+  position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:2147483645;display:none;align-items:center;gap:8px;
   background:#00E676;color:#07110d;border:none;border-radius:26px;
   padding:11px 22px;font-size:13.5px;font-weight:900;cursor:pointer;
   box-shadow:0 6px 20px rgba(0,230,118,.38);white-space:nowrap;
 }
-#xb46-ap-dl-btn.waiting{background:#181d28;color:#e2e8f0;border:1px solid #2b3448;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#xb46-ap-dl-btn.waiting{background:#151a24;color:#e2e8f0;border:1px solid #00E676}
 #xb46-ap-dl-btn.show{display:flex}
 @media (orientation:landscape){#xb46-ap-dl-btn{display:none !important}}
 body.land-mode #xb46-ap-dl-btn{display:none !important}
 
 #xb46-ap-dl-sheet{
-  position:fixed;inset:0;z-index:999998;display:none;
+  position:fixed;inset:0;z-index:2147483647;display:none;
   align-items:flex-end;justify-content:center;
-  background:rgba(0,0,0,.68);backdrop-filter:blur(4px);
+  background:rgba(0,0,0,.72);backdrop-filter:blur(4px);
 }
 #xb46-ap-dl-sheet.open{display:flex}
 .xb46-card{
-  width:100%;max-width:520px;max-height:74vh;overflow-y:auto;
+  width:100%;max-width:520px;max-height:75vh;overflow-y:auto;
   background:#0F1115;border-top:1px solid #263044;border-radius:18px 18px 0 0;
   padding:14px 16px max(22px,env(safe-area-inset-bottom));box-sizing:border-box;color:#f8fafc;
 }
@@ -4009,15 +4019,12 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
 .xb46-meta{display:flex;align-items:center;gap:10px;background:#151923;border:1px solid #222938;border-radius:11px;padding:8px;margin-bottom:12px}
 .xb46-meta img{width:54px;height:36px;border-radius:6px;object-fit:cover;background:#0b0e14;flex-shrink:0}
 .xb46-mname{font-size:12.5px;font-weight:700;color:#f1f5f9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
-.xb46-st-row{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  background:#151923;border:1px solid #242d40;border-radius:11px;padding:10px 12px;margin-bottom:8px;cursor:pointer;
-}
+.xb46-st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#151923;border:1px solid #242d40;border-radius:11px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .xb46-st-l{min-width:0;flex:1}
 .xb46-st-t{font-size:13px;font-weight:800;color:#fff}
 .xb46-st-u{font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .xb46-st-b{border:none;border-radius:16px;background:#00E676;color:#07110d;font-size:12px;font-weight:900;padding:7px 14px;cursor:pointer;flex-shrink:0}
-.xb46-empty{text-align:center;padding:18px 10px;color:#94a3b8;font-size:12.5px;line-height:1.45}
+.xb46-empty{text-align:center;padding:18px 10px;color:#cbd5e1;font-size:12.5px;line-height:1.5}
 .xb46-foot{display:flex;gap:8px;margin-top:10px}
 .xb46-fbtn{flex:1;border:1px solid #2b354a;background:#171c27;color:#e2e8f0;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer}
 .xb46-fbtn.prim{border-color:#00E676;color:#00E676}
@@ -4028,47 +4035,88 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
   const AD_RX = /doubleclick|googlesyndication|vast|ima3|exoclick|juicyads|trafficjunky|popads|analytics|telemetry|pixel/i;
 
   let apMeta = { title: "18+ Video", poster: "" };
-  let lastFrameSrc = "";
+  let lastVideoSig = "";
   let cachedStreams = [];
 
-  // 1. Capture Title + Poster when tapping any 18+ Erotic card & reset old streams
+  function isVis(el){
+    if(!el) return false;
+    const st = getComputedStyle(el);
+    if(st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 120 && r.height > 120;
+  }
+
+  // Dynamically find the open 18+ player modal & its "+ Add to My List" action bar
+  function findAdultPlayerCtx(){
+    let addBtn = null;
+    const btns = document.querySelectorAll("button, div, span, a");
+    for(const el of btns){
+      if(el.children.length > 1) continue;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if(t === "+ Add to My List" || t === "✓ In My List" || t === "Added to My List"){
+        const r = el.getBoundingClientRect();
+        if(r.width > 40 && r.height > 15 && getComputedStyle(el).display !== "none"){
+          addBtn = el; break;
+        }
+      }
+    }
+    let modal = null;
+    if(addBtn){
+      let p = addBtn.parentElement;
+      while(p && p !== document.body){
+        const st = getComputedStyle(p);
+        if(st.position === "fixed" || p.getBoundingClientRect().height > window.innerHeight * 0.7){
+          modal = p; break;
+        }
+        p = p.parentElement;
+      }
+    }
+    if(!modal){
+      const byId = document.getElementById("xb-ap-modal");
+      if(isVis(byId)) modal = byId;
+    }
+    if(!modal || !isVis(modal)) return null;
+    return { modal, actionRow: addBtn ? addBtn.parentElement : null };
+  }
+
+  // Capture poster/title on card tap
   document.addEventListener("click", e => {
-    const ap = document.getElementById("xb-ap-modal");
-    if(ap && ap.contains(e.target)) return;
     let n = e.target;
     for(let i = 0; i < 6 && n && n !== document.body; i++){
       const img = n.querySelector && n.querySelector("img");
-      const txt = (n.textContent || "").trim();
-      if(img && txt.includes("18+") && n.getBoundingClientRect().width < window.innerWidth * 0.65){
-        const lines = txt.split(/\n+/).map(x => x.trim()).filter(x =>
-          x && x !== "18+" && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(x) && !/^★/.test(x) && !/views$/i.test(x)
-        );
-        apMeta = {
-          title: (lines[0] || "18+ Video").slice(0, 72),
-          poster: img.currentSrc || img.src || ""
-        };
-        if(window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
-        break;
+      if(img && n.getBoundingClientRect().width < window.innerWidth * 0.65){
+        const txt = (n.textContent || "").trim();
+        if(txt.includes("18+") || /\d{1,2}:\d{2}/.test(txt)){
+          const lines = txt.split(/\n+/).map(x => x.trim()).filter(x =>
+            x && x !== "18+" && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(x) && !/^★/.test(x) && !/views$/i.test(x)
+          );
+          if(lines[0]) apMeta.title = lines[0].slice(0, 75);
+          if(img.currentSrc || img.src) apMeta.poster = img.currentSrc || img.src;
+          break;
+        }
       }
       n = n.parentElement;
     }
   }, true);
-
-  function getApTitle(){
-    const ap = document.getElementById("xb-ap-modal");
-    if(ap){
-      const tEl = ap.querySelector("#xb-ap-title, .xb-ap-title, h3, h4");
-      const t = tEl ? (tEl.textContent || "").trim() : "";
-      if(t && t.length > 1 && t !== "18+ Player") return t.slice(0, 72);
+  function getApTitle(modal){
+    if(modal){
+      const cands = modal.querySelectorAll("h1, h2, h3, h4, div");
+      for(const el of cands){
+        if(el.children.length > 0 || el.closest("button")) continue;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if(t.length < 4 || t.length > 110) continue;
+        if(/^(For you|Share|18\+ Erotic|\+ Add|↓ Download|Filter)/i.test(t)) continue;
+        const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        if(fs >= 15) return t.slice(0, 75);
+      }
     }
     return apMeta.title || "18+ Video";
   }
 
-  function collectApStreams(){
+  function collectApStreams(modal){
     const out = [], seen = new Set();
-    const ap = document.getElementById("xb-ap-modal");
-    if(ap){
-      ap.querySelectorAll("video, video source").forEach(el => {
+    if(modal){
+      modal.querySelectorAll("video, video source").forEach(el => {
         const u = el.currentSrc || el.src || "";
         if(u && u.startsWith("http") && !seen.has(u)){
           seen.add(u);
@@ -4087,10 +4135,9 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
         });
       }
     }catch(e){}
-    // Prefer MP4 and HLS Master first
     out.sort((a, b) => {
-      const score = x => /mp4/i.test(x.type) || /\.mp4(\?|$)/i.test(x.url) ? 3 : (/master/i.test(x.type) ? 2 : 1);
-      return score(b) - score(a);
+      const sc = x => /mp4/i.test(x.type) || /\.mp4(\?|$)/i.test(x.url) ? 3 : (/master/i.test(x.type) ? 2 : 1);
+      return sc(b) - sc(a);
     });
     return out;
   }
@@ -4109,11 +4156,9 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
 
   function startApDownload(idx){
     const st = cachedStreams[idx];
-    if(!st || !window.XboxDL){
-      if(window.xbToast) xbToast("Downloader ready nahi hai");
-      return;
-    }
-    const title = getApTitle();
+    if(!st || !window.XboxDL){ if(window.xbToast) xbToast("Downloader ready nahi hai"); return; }
+    const ctx = findAdultPlayerCtx();
+    const title = getApTitle(ctx && ctx.modal);
     const poster = apMeta.poster || "";
     const hdrStr = JSON.stringify(st.headers || {});
     if(XboxDL.startDownloadWithPoster) XboxDL.startDownloadWithPoster(st.url, title, poster, hdrStr);
@@ -4124,102 +4169,103 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
   }
 
   function openApDlSheet(){
+    const ctx = findAdultPlayerCtx();
     let sh = document.getElementById("xb46-ap-dl-sheet");
     if(!sh){
       sh = document.createElement("div");
       sh.id = "xb46-ap-dl-sheet";
-      sh.className = "xb-sheet";
       sh.addEventListener("click", e => { if(e.target === sh) closeApDlSheet(); });
       document.body.appendChild(sh);
     }
-    cachedStreams = collectApStreams();
-    const title = getApTitle();
+    cachedStreams = collectApStreams(ctx && ctx.modal);
+    const title = getApTitle(ctx && ctx.modal);
     const listHtml = cachedStreams.length
       ? cachedStreams.map((st, i) =>
-          `<div class="xb46-st-row" data-si="${i}">` +
-            `<div class="xb46-st-l"><div class="xb46-st-t">${esc(qualityLabel(st, i))}</div><div class="xb46-st-u">${esc(st.url)}</div></div>` +
-            `<button type="button" class="xb46-st-b" data-si="${i}">↓ Save</button>` +
-          `</div>`
+          `<div class="xb46-st-row" data-si="${i}"><div class="xb46-st-l"><div class="xb46-st-t">${esc(qualityLabel(st, i))}</div><div class="xb46-st-u">${esc(st.url)}</div></div><button type="button" class="xb46-st-b" data-si="${i}">↓ Save</button></div>`
         ).join("")
-      : `<div class="xb46-empty">Abhi koi stream detect nahi hui.<br>Video ko <b>2–3 second play</b> karein, phir <b>Refresh</b> dabaye.</div>`;
+      : `<div class="xb46-empty">Abhi stream detect nahi hui.<br>Upar video par <b>▶ Play</b> dabakar <b>2–3 second chalne dein</b>, phir <b>Refresh Streams</b> dabaye.</div>`;
 
     sh.innerHTML =
       `<div class="xb46-card">` +
         `<div class="xb46-hdr"><div class="xb46-ttl">⬇ Download 18+ Video</div><button type="button" class="xb46-x" id="xb46-x">✕</button></div>` +
         `<div class="xb46-meta">${apMeta.poster ? `<img src="${esc(apMeta.poster)}" alt="">` : ""}<div class="xb46-mname">${esc(title)}</div></div>` +
         listHtml +
-        `<div class="xb46-foot">` +
-          `<button type="button" class="xb46-fbtn prim" id="xb46-ref">↻ Refresh Streams</button>` +
-          `<button type="button" class="xb46-fbtn" id="xb46-go-dl">📂 Downloads</button>` +
-        `</div>` +
+        `<div class="xb46-foot"><button type="button" class="xb46-fbtn prim" id="xb46-ref">↻ Refresh Streams</button><button type="button" class="xb46-fbtn" id="xb46-go-dl">📂 Downloads</button></div>` +
       `</div>`;
 
     sh.querySelector("#xb46-x").onclick = closeApDlSheet;
     sh.querySelector("#xb46-ref").onclick = openApDlSheet;
     sh.querySelector("#xb46-go-dl").onclick = () => {
       closeApDlSheet();
-      const ap = document.getElementById("xb-ap-modal");
-      if(ap){
-        const fr = document.getElementById("xb-ap-frame"); if(fr) fr.src = "about:blank";
-        ap.style.display = "none";
+      if(ctx && ctx.modal){
+        const bk = ctx.modal.querySelector("button, [onclick]");
+        if(bk && (bk.textContent || "").trim().length <= 3) bk.click();
+        else ctx.modal.style.display = "none";
       }
       if(typeof openTab === "function") openTab("downloads");
-      else {
-        const db = document.querySelector('[onclick*="downloads"]');
-        if(db) db.click();
-      }
+      else { const db = document.querySelector('[onclick*="downloads"]'); if(db) db.click(); }
     };
     sh.querySelectorAll("[data-si]").forEach(el => {
-      el.onclick = e => {
-        e.stopPropagation();
-        startApDownload(parseInt(el.dataset.si, 10));
-      };
+      el.onclick = e => { e.stopPropagation(); startApDownload(parseInt(el.dataset.si, 10)); };
     });
     sh.classList.add("open");
   }
 
-  function ensureApDlBtn(){
-    let btn = document.getElementById("xb46-ap-dl-btn");
-    if(!btn){
-      btn = document.createElement("button");
-      btn.id = "xb46-ap-dl-btn";
-      btn.type = "button";
-      btn.onclick = openApDlSheet;
-      document.body.appendChild(btn);
+  function syncAdultDlUI(){
+    const ctx = findAdultPlayerCtx();
+    let fBtn = document.getElementById("xb46-ap-dl-btn");
+    if(!fBtn){
+      fBtn = document.createElement("button");
+      fBtn.id = "xb46-ap-dl-btn"; fBtn.type = "button";
+      fBtn.onclick = openApDlSheet;
+      document.body.appendChild(fBtn);
     }
-    const ap = document.getElementById("xb-ap-modal");
-    const isOpen = !!(ap && getComputedStyle(ap).display !== "none");
-    if(!isOpen){
-      btn.classList.remove("show");
+    if(!ctx){
+      fBtn.classList.remove("show");
       closeApDlSheet();
-      lastFrameSrc = "";
+      lastVideoSig = "";
       return;
     }
-    const fr = document.getElementById("xb-ap-frame");
-    const fSrc = fr ? (fr.src || "") : "";
-    if(fSrc && fSrc !== "about:blank" && fSrc !== lastFrameSrc){
-      lastFrameSrc = fSrc;
+
+    // Clear old streams when switching to a different video
+    const fr = ctx.modal.querySelector("iframe");
+    const sig = (fr && fr.src ? fr.src : "") + "|" + getApTitle(ctx.modal);
+    if(sig && sig !== lastVideoSig){
+      if(lastVideoSig && window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
+      lastVideoSig = sig;
     }
-    const list = collectApStreams();
-    btn.classList.add("show");
-    if(list.length){
-      btn.classList.remove("waiting");
-      btn.textContent = `↓ Download (${list.length})`;
-    } else {
-      btn.classList.add("waiting");
-      btn.textContent = "↓ Download (Play to detect)";
+
+    const list = collectApStreams(ctx.modal);
+    const hasSt = list.length > 0;
+
+    // 1. Native inline button right next to "+ Add to My List" and "Share"
+    if(ctx.actionRow){
+      let iBtn = ctx.actionRow.querySelector("#xb47-inline-dl");
+      if(!iBtn){
+        iBtn = document.createElement("button");
+        iBtn.id = "xb47-inline-dl"; iBtn.type = "button";
+        iBtn.onclick = e => { e.stopPropagation(); openApDlSheet(); };
+        ctx.actionRow.appendChild(iBtn);
+      }
+      iBtn.classList.toggle("waiting", !hasSt);
+      iBtn.textContent = hasSt ? `↓ Download (${list.length})` : "↓ Download";
     }
+
+    // 2. Floating bottom button (always on top)
+    fBtn.classList.add("show");
+    fBtn.classList.toggle("waiting", !hasSt);
+    fBtn.textContent = hasSt ? `↓ Download (${list.length})` : "↓ Download (Play first)";
   }
 
   const prevDet = window._onStreamDetected;
   window._onStreamDetected = function(cnt){
     if(typeof prevDet === "function") try{ prevDet(cnt); }catch(e){}
-    ensureApDlBtn();
+    syncAdultDlUI();
     const sh = document.getElementById("xb46-ap-dl-sheet");
     if(sh && sh.classList.contains("open")) openApDlSheet();
   };
 
-  setInterval(ensureApDlBtn, 650);
+  setInterval(syncAdultDlUI, 600);
 })();
 </script>
 <!-- XBOX_V46_END -->
