@@ -2303,7 +2303,7 @@ loadHome();
     const pr = pBox.getBoundingClientRect();
     if(pr.width < 100 || pr.height < 80) return;
     ov.querySelectorAll("button, [onclick], div, span").forEach(el => {
-      if(el === ov || el.id === "xb34-fs-btn" || el.closest("#xb34-fs-btn")) return;
+      if(el === ov || el.id === "xb34-fs-btn" || el.closest("#xb34-fs-btn") || el.id === "xb44-pset-btn" || el.closest("#xb44-pset-btn")) return;
       const r = el.getBoundingClientRect();
       if(r.width === 0 || r.height === 0) return;
       if((r.top - pr.top) < 58 && (r.left - pr.left) > pr.width * 0.55 && r.width < pr.width * 0.48 && r.height < 64){
@@ -2732,8 +2732,8 @@ loadHome();
   }
 
   function destroyEngines(){
-    if(activeHls){ try{ activeHls.destroy(); }catch(e){} activeHls = null; }
-    if(activeDash){ try{ activeDash.reset(); }catch(e){} activeDash = null; }
+    if(activeHls){ try{ activeHls.destroy(); }catch(e){} activeHls = null; } window._xbHls = null;
+    if(activeDash){ try{ activeDash.reset(); }catch(e){} activeDash = null; } window._xbDash = null;
     clearTimeout(onlineCtx.fbTimer);
     clearTimeout(onlineCtx.stallTimer);
     setOnlineLoader(false);
@@ -2925,7 +2925,7 @@ loadHome();
     if(isDash){
       if(EngineLib){
         vid.muted = false;
-        activeDash = EngineLib.MediaPlayer().create();
+        activeDash = EngineLib.MediaPlayer().create(); window._xbDash = activeDash;
         activeDash.updateSettings({
           debug: { logLevel: 0 },
           streaming: { text: { defaultEnabled: false }, buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 20 }, retryAttempts: { MPD: 2, MediaSegment: 2 } }
@@ -2942,7 +2942,7 @@ loadHome();
     } else if(isHls){
       if(EngineLib && EngineLib.isSupported()){
         activeHls = new EngineLib({ enableWorker: true, maxBufferLength: 28, manifestLoadingTimeOut: 11000, fragLoadingTimeOut: 12000 });
-        activeHls.loadSource(proxyUrl);
+        window._xbHls = activeHls; activeHls.loadSource(proxyUrl);
         activeHls.attachMedia(vid);
         activeHls.on(EngineLib.Events.MANIFEST_PARSED, () => { vid.play().catch(()=>{}); });
         activeHls.on(EngineLib.Events.ERROR, (_, data) => {
@@ -3066,7 +3066,7 @@ loadHome();
 
 <!-- XBOX_V40_START -->
 <style>
-/* 1. Top Solid Black Status-Bar Patti (Portrait Only) */
+/* 1. Top Solid Black Status-Bar Patti (Portrait Only — Landscape 100% Untouched) */
 #xb42-top-bar{position:fixed;top:0;left:0;right:0;height:max(38px,env(safe-area-inset-top));background:#000;z-index:99990;pointer-events:none}
 body.land-mode #xb42-top-bar{display:none !important}
 @media (orientation:landscape){#xb42-top-bar{display:none !important}}
@@ -3074,15 +3074,16 @@ body:not(.land-mode) #modal{padding-top:max(38px,env(safe-area-inset-top)) !impo
 body:not(.land-mode) #p-box{position:sticky !important;top:0 !important;z-index:65 !important;background:#000 !important}
 body:not(.land-mode) #page-home,body:not(.land-mode) #page-downloads,body:not(.land-mode) #page-me,body:not(.land-mode) #page-live{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important}
 
-/* 2. Server Chips Wrap + Upcoming Banner + Switch Server */
-#srv-chips{display:flex !important;flex-wrap:wrap !important;gap:8px !important;overflow-x:visible !important;padding-bottom:4px !important}
-#srv-chips .chip{flex:0 0 auto !important;margin:0 !important}
+/* 2. Horizontal Single-Line Server Chips + Upcoming Banner + Switch Server */
+#srv-chips{display:flex !important;flex-wrap:nowrap !important;gap:8px !important;overflow-x:auto !important;overflow-y:hidden !important;scrollbar-width:none !important;-webkit-overflow-scrolling:touch !important;padding:2px 2px 6px !important}
+#srv-chips::-webkit-scrollbar{display:none !important}
+#srv-chips .chip{flex:0 0 auto !important;white-space:nowrap !important;margin:0 !important}
 #xb40-unrel-bar{display:none;background:#2a1f0b;border:1px solid #f59e0b;color:#fde68a;font-size:12px;font-weight:700;padding:8px 12px;margin:8px 12px 2px;border-radius:10px;line-height:1.35}
 #xb40-unrel-bar.show{display:block}
 #xb40-next-srv{position:absolute;top:10px;right:10px;z-index:85;background:rgba(15,17,21,.88);border:1px solid #00E676;color:#00E676;font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:18px;cursor:pointer;backdrop-filter:blur(4px)}
 body.land-mode #xb40-next-srv{display:none !important}
 
-/* 3. Dedicated Coming Soon (Upcoming) Category on Home */
+/* 3. Dedicated Coming Soon Category on Home */
 #xb42-coming-sec{padding:10px 0 14px;margin:6px 0}
 .xb42-cs-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px}
 .xb42-cs-title{font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:6px}
@@ -3098,49 +3099,56 @@ body.land-mode #xb40-next-srv{display:none !important}
 .xb42-cs-type{position:absolute;bottom:5px;right:5px;background:rgba(0,0,0,.78);color:#00E676;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px}
 .xb42-cs-name{margin-top:5px;font-size:11.5px;font-weight:700;color:#f1f5f9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 
-/* 4. Smart For You Cards & Load More Button */
+/* 4. Smart Auto-Load For You Cards & Sentinel */
 .xb42-fy-card{display:flex;flex-direction:column;cursor:pointer;min-width:0}
 .xb42-fy-pwrap{position:relative;width:100%;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#161a24;flex-shrink:0}
 .xb42-fy-pwrap img{width:100%;height:100%;object-fit:cover;display:block}
 .xb42-fy-tag{position:absolute;top:5px;right:5px;background:rgba(10,13,20,.82);color:#fff;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px}
 .xb42-fy-rate{position:absolute;bottom:5px;right:5px;background:rgba(10,13,20,.84);color:#fbbf24;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px}
 .xb42-fy-name{margin-top:5px;font-size:11.5px;font-weight:700;color:#f1f5f9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.26;word-break:break-word}
-#xb42-fy-more-wrap{grid-column:1 / -1;display:flex;justify-content:center;padding:12px 0 6px}
-#xb42-fy-more{border:1px solid #00E676;background:#141821;color:#00E676;font-size:12.5px;font-weight:800;padding:9px 22px;border-radius:20px;cursor:pointer}
+#xb44-fy-sentinel{grid-column:1 / -1;min-height:28px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;font-weight:700;padding:8px 0 4px}
+
+/* 5. Portrait-Only Top-Right Settings Icon & Bottom Sheet */
+body:not(.land-mode) #mb-ov #xb44-pset-btn{position:absolute;top:8px;right:10px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.46);color:#fff;display:flex !important;align-items:center;justify-content:center;z-index:86;cursor:pointer;padding:0;touch-action:manipulation}
+#xb44-pset-btn svg{width:19px;height:19px;stroke:#fff;stroke-width:2.1;fill:none;stroke-linecap:round;stroke-linejoin:round}
+body.land-mode #xb44-pset-btn{display:none !important}
+@media (orientation:landscape){#xb44-pset-btn{display:none !important}}
+
+#xb44-pset-sheet{position:fixed;inset:0;z-index:99995;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
+#xb44-pset-sheet.open{display:flex}
+.xb44-ps-card{width:100%;max-width:520px;max-height:78vh;overflow-y:auto;background:#0F1115;border-top:1px solid #242b3c;border-radius:18px 18px 0 0;padding:14px 16px max(22px,env(safe-area-inset-bottom));box-sizing:border-box;color:#f8fafc}
+.xb44-ps-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.xb44-ps-ttl{font-size:15px;font-weight:800;color:#fff;display:flex;align-items:center;gap:7px}
+.xb44-ps-x{width:30px;height:30px;border-radius:50%;border:none;background:#1c2230;color:#cbd5e1;font-size:14px;font-weight:800;cursor:pointer}
+.xb44-ps-sec{margin-bottom:13px}
+.xb44-ps-lbl{font-size:11.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;display:flex;justify-content:space-between}
+.xb44-ps-row{display:flex;flex-wrap:wrap;gap:7px}
+.xb44-ps-pill{border:1px solid #263044;background:#151923;color:#e2e8f0;font-size:12px;font-weight:700;padding:6px 12px;border-radius:16px;cursor:pointer}
+.xb44-ps-pill.active{background:#00E676;color:#07110d;border-color:#00E676}
 </style>
 <script>
 (function(){
   const TMDB_KEY = "4f298a53e552283bee957836a529baec";
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
-  // Exact local today date (YYYY-MM-DD): Released / in-cinema movies (<= TODAY) are NEVER touched!
   function getTodayIso(offsetDays){
     const d = new Date(Date.now() + (offsetDays || 0) * 86400000);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
-  const TODAY = getTodayIso(0);
-  const TOMORROW = getTodayIso(1);
-  const CUR_YEAR = parseInt(TODAY.slice(0, 4), 10);
+  const TODAY = getTodayIso(0), TOMORROW = getTodayIso(1), CUR_YEAR = parseInt(TODAY.slice(0, 4), 10);
 
-  // Inject solid black status-bar patti
   function ensureTopBlackBar(){
     if(!document.getElementById("xb42-top-bar")){
-      const b = document.createElement("div");
-      b.id = "xb42-top-bar";
+      const b = document.createElement("div"); b.id = "xb42-top-bar";
       document.body.appendChild(b);
     }
   }
   ensureTopBlackBar();
 
-  const futureMovieIds = new Set();
-  const futureTvIds = new Set();
-  const upcomingMovies = [];
-  const upcomingTv = [];
-  let releasedMoviesPool = [];
-  let releasedTvPool = [];
-  let comingTab = "all";
-  let homeCleaned = false;
-  let initPromise = null;
+  const futureMovieIds = new Set(), futureTvIds = new Set();
+  const upcomingMovies = [], upcomingTv = [];
+  let releasedMoviesPool = [], releasedTvPool = [];
+  let comingTab = "all", homeCleaned = false, initPromise = null;
 
   function isFutureRelease(it){
     if(!it) return false;
@@ -3151,37 +3159,29 @@ body.land-mode #xb40-next-srv{display:none !important}
     if(tp === "tv" && id && futureTvIds.has(id)) return true;
     if(tp !== "tv" && id && futureMovieIds.has(id)) return true;
     const yr = parseInt(String(it.year || ""), 10);
-    if(yr && yr > CUR_YEAR) return true;
-    return false;
+    return !!(yr && yr > CUR_YEAR);
   }
 
   function toItemObj(m, tp, fullPoster){
     const isTv = tp === "tv";
-    const p = m.poster_path || "";
-    const b = m.backdrop_path || p;
+    const p = m.poster_path || "", b = m.backdrop_path || p;
     const fp = p ? "https://image.tmdb.org/t/p/w342" + p : "";
     const fb = b ? "https://image.tmdb.org/t/p/w780" + b : fp;
     const rd = (isTv ? m.first_air_date : m.release_date) || "";
     const ttl = (isTv ? (m.name || m.title) : (m.title || m.name)) || "Untitled";
     return {
-      id: m.id, tmdb_id: m.id, type: tp, media_type: tp,
-      title: ttl, name: ttl,
-      poster: fullPoster ? fp : p, poster_path: p,
-      backdrop: fullPoster ? fb : b, backdrop_path: b, img: fp,
-      rating: m.vote_average ? Number(m.vote_average).toFixed(1) : "7.0",
-      vote_average: m.vote_average || 7.0,
-      year: rd.slice(0, 4), release_date: rd, first_air_date: rd,
-      overview: m.overview || "",
-      genre_ids: m.genre_ids || [],
-      original_language: m.original_language || ""
+      id: m.id, tmdb_id: m.id, type: tp, media_type: tp, title: ttl, name: ttl,
+      poster: fullPoster ? fp : p, poster_path: p, backdrop: fullPoster ? fb : b, backdrop_path: b, img: fp,
+      rating: m.vote_average ? Number(m.vote_average).toFixed(1) : "7.0", vote_average: m.vote_average || 7.0,
+      year: rd.slice(0, 4), release_date: rd, first_air_date: rd, overview: m.overview || "",
+      genre_ids: m.genre_ids || [], original_language: m.original_language || ""
     };
   }
 
   function fmtShortDate(rd){
     if(!rd || rd.length < 7) return "Soon";
     const ms = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const p = rd.split("-");
-    const mi = parseInt(p[1], 10) - 1;
+    const p = rd.split("-"), mi = parseInt(p[1], 10) - 1;
     if(p.length >= 3 && ms[mi]) return parseInt(p[2], 10) + " " + ms[mi] + " " + p[0].slice(2);
     return p[0];
   }
@@ -3223,7 +3223,6 @@ body.land-mode #xb40-next-srv{display:none !important}
     }).catch(() => {});
     return initPromise;
   }
-
   function renderComingSoonSection(){
     const home = document.getElementById("page-home");
     if(!home) return;
@@ -3238,39 +3237,23 @@ body.land-mode #xb40-next-srv{display:none !important}
       }
     }
     if(!list.length) return;
-
     let sec = document.getElementById("xb42-coming-sec");
     if(!sec){
-      sec = document.createElement("div");
-      sec.id = "xb42-coming-sec";
+      sec = document.createElement("div"); sec.id = "xb42-coming-sec";
       const disc = document.getElementById("xb27-wrap") || document.querySelector("[id*='xb27']");
       if(disc && disc.parentElement === home) home.insertBefore(sec, disc);
       else home.appendChild(sec);
     }
-
     sec.innerHTML =
-      `<div class="xb42-cs-hdr">` +
-        `<div class="xb42-cs-title">🎬 Coming Soon</div>` +
-        `<div class="xb42-cs-tabs">` +
-          `<button type="button" class="xb42-cs-tab ${comingTab === "all" ? "active" : ""}" data-ct="all">All</button>` +
-          `<button type="button" class="xb42-cs-tab ${comingTab === "movie" ? "active" : ""}" data-ct="movie">Movies</button>` +
-          `<button type="button" class="xb42-cs-tab ${comingTab === "tv" ? "active" : ""}" data-ct="tv">Series</button>` +
-        `</div>` +
-      `</div>` +
+      `<div class="xb42-cs-hdr"><div class="xb42-cs-title">🎬 Coming Soon</div><div class="xb42-cs-tabs">` +
+      `<button type="button" class="xb42-cs-tab ${comingTab==="all"?"active":""}" data-ct="all">All</button>` +
+      `<button type="button" class="xb42-cs-tab ${comingTab==="movie"?"active":""}" data-ct="movie">Movies</button>` +
+      `<button type="button" class="xb42-cs-tab ${comingTab==="tv"?"active":""}" data-ct="tv">Series</button></div></div>` +
       `<div class="xb42-cs-row">` +
-        list.slice(0, 30).map(it => {
-          const enc = encodeURIComponent(JSON.stringify(it));
-          return `<div class="xb42-cs-card" onclick="openItem('${enc}')">` +
-            `<div class="xb42-cs-pwrap">` +
-              `<img src="${esc(it.img || it.poster)}" loading="lazy" alt="">` +
-              `<span class="xb42-cs-date">${esc(fmtShortDate(it.release_date))}</span>` +
-              `<span class="xb42-cs-type">${it.type === "tv" ? "TV" : "SOON"}</span>` +
-            `</div>` +
-            `<div class="xb42-cs-name">${esc(it.title)}</div>` +
-          `</div>`;
-        }).join("") +
-      `</div>`;
-
+      list.slice(0, 30).map(it => {
+        const enc = encodeURIComponent(JSON.stringify(it));
+        return `<div class="xb42-cs-card" onclick="openItem('${enc}')"><div class="xb42-cs-pwrap"><img src="${esc(it.img||it.poster)}" loading="lazy" alt=""><span class="xb42-cs-date">${esc(fmtShortDate(it.release_date))}</span><span class="xb42-cs-type">${it.type==="tv"?"TV":"SOON"}</span></div><div class="xb42-cs-name">${esc(it.title)}</div></div>`;
+      }).join("") + `</div>`;
     sec.querySelectorAll(".xb42-cs-tab").forEach(btn => {
       btn.onclick = () => { comingTab = btn.dataset.ct || "all"; renderComingSoonSection(); };
     });
@@ -3280,7 +3263,6 @@ body.land-mode #xb40-next-srv{display:none !important}
     if(homeCleaned) return;
     if(typeof homeData === "undefined" || !homeData || !Array.isArray(homeData.rows) || !homeData.rows.length) return;
     await loadUpcomingAndPools();
-
     let samplePoster = "";
     for(const r of homeData.rows){
       for(const it of (r.items || [])){ if(it && it.poster){ samplePoster = String(it.poster); break; } }
@@ -3288,26 +3270,19 @@ body.land-mode #xb40-next-srv{display:none !important}
     }
     const useFull = !samplePoster || samplePoster.startsWith("http");
     let mIdx = 0, tIdx = 0, changed = false;
-
     homeData.rows.forEach(r => {
       if(!r || !Array.isArray(r.items)) return;
-      const before = r.items.length;
-      const kept = [];
+      const before = r.items.length, kept = [];
       r.items.forEach(it => {
         if(isFutureRelease(it)){
-          // Move strictly future item into Coming Soon list if not already present
           const tp = (it.type || it.media_type || "movie").toLowerCase() === "tv" ? "tv" : "movie";
           const arr = tp === "tv" ? upcomingTv : upcomingMovies;
           const sid = String(it.tmdb_id || it.id || "");
           if(sid && !arr.some(x => String(x.id) === sid)){
-            const fp = String(it.poster || it.img || "").startsWith("http")
-              ? (it.poster || it.img)
-              : (it.poster_path ? "https://image.tmdb.org/t/p/w342" + it.poster_path : "");
+            const fp = String(it.poster || it.img || "").startsWith("http") ? (it.poster || it.img) : (it.poster_path ? "https://image.tmdb.org/t/p/w342" + it.poster_path : "");
             if(fp) arr.unshift(Object.assign({}, it, { type: tp, media_type: tp, img: fp, poster: fp }));
           }
-        } else {
-          kept.push(it);
-        }
+        } else kept.push(it);
       });
       if(kept.length !== before){
         changed = true;
@@ -3325,14 +3300,20 @@ body.land-mode #xb40-next-srv{display:none !important}
         r.items = kept;
       }
     });
-
     homeCleaned = true;
     if(changed){ try{ if(typeof renderHome === "function") renderHome(); }catch(e){} }
     renderComingSoonSection();
   }
-  // 5. Smart Same-Type "For You" Suggestions Engine (30+ Initial + Load More Pagination)
-  let fyState = { key: "", type: "movie", id: "", genres: "", lang: "", page: 1, items: [], seen: new Set(), loading: false };
 
+  let fyState = { key: "", type: "movie", id: "", g1: "", g2: "", country: "", lang: "", page: 1, seed: 0, items: [], seen: new Set(), loading: false, done: false };
+  let fyObserver = null;
+  const getRecentShown = () => { try{ return JSON.parse(sessionStorage.getItem("xb44_recent_fy") || "[]"); }catch(e){ return []; } };
+  const pushRecentShown = ids => { try{ sessionStorage.setItem("xb44_recent_fy", JSON.stringify(Array.from(new Set(ids.concat(getRecentShown()))).slice(0, 75))); }catch(e){} };
+  function shuffleLight(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
   function findForYouGrid(){
     const modal = document.getElementById("modal");
     if(!modal) return null;
@@ -3346,44 +3327,76 @@ body.land-mode #xb40-next-srv{display:none !important}
     }) || null;
   }
 
-  function renderSmartForYouGrid(){
-    const g = findForYouGrid();
-    if(!g || !fyState.items.length) return;
-    g.classList.add("xb35-fy-grid");
-    const isTv = fyState.type === "tv";
-    g.innerHTML = fyState.items.map(it => {
-      const enc = encodeURIComponent(JSON.stringify(it));
-      const badge = it.type === "tv" ? "TV" : "HD";
-      return `<div class="xb42-fy-card" onclick="openItem('${enc}')">` +
-        `<div class="xb42-fy-pwrap" data-xb35-pwrap="1">` +
-          `<img src="${esc(it.img || it.poster)}" loading="lazy" alt="">` +
-          `<span class="xb42-fy-tag">${badge}</span>` +
-          `<span class="xb42-fy-rate">★ ${esc(it.rating)}</span>` +
-        `</div>` +
-        `<div class="xb42-fy-name" data-xb35-ttl="1">${esc(it.title)}</div>` +
-      `</div>`;
-    }).join("") +
-    `<div id="xb42-fy-more-wrap"><button type="button" id="xb42-fy-more">${fyState.loading ? "Loading..." : "+ Load More " + (isTv ? "Series" : "Movies")}</button></div>`;
-
-    const mb = g.querySelector("#xb42-fy-more");
-    if(mb) mb.onclick = () => loadMoreForYou();
+  function cardHtml(it){
+    const enc = encodeURIComponent(JSON.stringify(it));
+    return `<div class="xb42-fy-card" onclick="openItem('${enc}')"><div class="xb42-fy-pwrap" data-xb35-pwrap="1"><img src="${esc(it.img||it.poster)}" loading="lazy" alt=""><span class="xb42-fy-tag">${it.type==="tv"?"TV":"HD"}</span><span class="xb42-fy-rate">★ ${esc(it.rating)}</span></div><div class="xb42-fy-name" data-xb35-ttl="1">${esc(it.title)}</div></div>`;
   }
 
-  function addUniqueCandidates(arr, tp, selfId){
-    let added = 0;
+  function bindAutoLoadObserver(sentinel){
+    if(fyObserver){ try{ fyObserver.disconnect(); }catch(e){} fyObserver = null; }
+    const modal = document.getElementById("modal");
+    if(!modal || !sentinel) return;
+    if(window.IntersectionObserver){
+      fyObserver = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)) loadMoreForYou(); }, { root: modal, rootMargin: "360px 0px" });
+      fyObserver.observe(sentinel);
+    }
+    if(!modal._xb44ScrollBound){
+      modal._xb44ScrollBound = true;
+      modal.addEventListener("scroll", () => {
+        if(!fyState.loading && !fyState.done && fyState.id && modal.scrollTop + modal.clientHeight >= modal.scrollHeight - 440) loadMoreForYou();
+      }, { passive: true });
+    }
+  }
+
+  function updateSentinel(){ const s = document.getElementById("xb44-fy-sentinel"); if(s) s.textContent = fyState.loading ? "Loading more..." : ""; }
+
+  function renderFullForYouGrid(){
+    const g = findForYouGrid(); if(!g || !fyState.items.length) return;
+    g.classList.add("xb35-fy-grid");
+    g.innerHTML = fyState.items.map(cardHtml).join("") + `<div id="xb44-fy-sentinel"></div>`;
+    updateSentinel();
+    bindAutoLoadObserver(g.querySelector("#xb44-fy-sentinel"));
+  }
+
+  function appendForYouCards(newItems){
+    const g = findForYouGrid(); if(!g) return;
+    const sen = g.querySelector("#xb44-fy-sentinel");
+    if(!sen || !g.querySelector(".xb42-fy-card")){ renderFullForYouGrid(); return; }
+    if(newItems.length) sen.insertAdjacentHTML("beforebegin", newItems.map(cardHtml).join(""));
+    updateSentinel();
+  }
+
+  function filterBucket(arr, tp, selfId, recentSet, skipRecent){
+    const out = [];
     (arr || []).forEach(raw => {
       if(!raw || !raw.id || !raw.poster_path) return;
       const sid = String(raw.id);
       if(sid === String(selfId) || fyState.seen.has(sid)) return;
       const rd = String((tp === "tv" ? raw.first_air_date : raw.release_date) || "").slice(0, 10);
-      if(!rd || rd > TODAY) return;
-      fyState.seen.add(sid);
-      fyState.items.push(toItemObj(raw, tp, true));
-      added++;
+      if(!rd || rd > TODAY || (skipRecent && recentSet.has(sid))) return;
+      out.push(raw);
     });
-    return added;
+    return out;
   }
 
+  function interleaveAndAdd(buckets, tp, selfId, maxCount){
+    const added = [], ptrs = buckets.map(() => 0);
+    let progress = true;
+    while(progress && added.length < maxCount){
+      progress = false;
+      for(let bi = 0; bi < buckets.length && added.length < maxCount; bi++){
+        const b = buckets[bi];
+        while(ptrs[bi] < b.length){
+          const raw = b[ptrs[bi]++], sid = String(raw.id);
+          if(sid === String(selfId) || fyState.seen.has(sid)) continue;
+          fyState.seen.add(sid);
+          const obj = toItemObj(raw, tp, true);
+          fyState.items.push(obj); added.push(obj); progress = true; break;
+        }
+      }
+    }
+    return added;
+  }
   async function resolveCurrentMeta(item){
     let id = String(item.tmdb_id || item.id || "").replace(/^tmdb_/, "");
     let tp = (item.type || item.media_type || "").toLowerCase() === "tv" ? "tv" : "movie";
@@ -3399,102 +3412,239 @@ body.land-mode #xb40-next-srv{display:none !important}
     return null;
   }
 
+  async function fetchMixedBatch(pageNum, isInitial){
+    const tp = fyState.type, id = fyState.id;
+    const dateKey = tp === "tv" ? "first_air_date.lte" : "primary_release_date.lte";
+    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
+    const wwPg = ((pageNum - 1 + fyState.seed) % 12) + 1;
+    const topPg = ((pageNum - 1 + (fyState.seed % 5)) % 10) + 1;
+    const gParam = fyState.g1 ? "&with_genres=" + fyState.g1 : "";
+    const g2Param = fyState.g2 ? "&with_genres=" + fyState.g2 : gParam;
+
+    const reqs = [
+      fetch(mk(`/${tp}/${id}/${pageNum <= 2 ? "recommendations" : "similar"}?page=${pageNum <= 2 ? pageNum : pageNum - 1}`)).then(r => r.json()),
+      fetch(mk(`/${tp}/${id}/similar?page=${pageNum}`)).then(r => r.json()),
+      fyState.country ? fetch(mk(`/discover/${tp}?with_origin_country=${fyState.country}${gParam}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=${pageNum}`)).then(r => r.json())
+        : (fyState.lang ? fetch(mk(`/discover/${tp}?with_original_language=${fyState.lang}${gParam}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=${pageNum}`)).then(r => r.json()) : Promise.resolve({ results: [] })),
+      fyState.lang ? fetch(mk(`/discover/${tp}?with_original_language=${fyState.lang}&${dateKey}=${TODAY}&vote_count.gte=15&sort_by=popularity.desc&page=${((pageNum - 1 + (fyState.seed % 3)) % 8) + 1}`)).then(r => r.json()) : Promise.resolve({ results: [] }),
+      fetch(mk(`/discover/${tp}?${gParam.replace(/^&/,"")}${gParam?"&":""}${dateKey}=${TODAY}&vote_count.gte=80&sort_by=popularity.desc&page=${wwPg}`)).then(r => r.json()),
+      fetch(mk(`/discover/${tp}?${g2Param.replace(/^&/,"")}${g2Param?"&":""}${dateKey}=${TODAY}&vote_count.gte=220&vote_average.gte=7.0&sort_by=vote_average.desc&page=${topPg}`)).then(r => r.json())
+    ];
+
+    const res = await Promise.allSettled(reqs);
+    const val = i => (res[i].status === "fulfilled" && res[i].value && Array.isArray(res[i].value.results)) ? res[i].value.results : [];
+    const recentSet = new Set(isInitial ? getRecentShown() : []);
+
+    const bDirect = filterBucket(val(0).concat(val(1)), tp, id, recentSet, isInitial);
+    const bCountry = shuffleLight(filterBucket(val(2).concat(val(3)), tp, id, recentSet, isInitial));
+    const bWorld = shuffleLight(filterBucket(val(4).concat(val(5)), tp, id, recentSet, isInitial));
+
+    let added = interleaveAndAdd([bDirect, bCountry, bWorld], tp, id, isInitial ? 27 : 21);
+    if(added.length < 12){
+      const allFb = filterBucket(val(0).concat(val(2), val(4), val(5), val(1), val(3)), tp, id, new Set(), false);
+      added = added.concat(interleaveAndAdd([allFb], tp, id, 18 - added.length));
+    }
+    if(isInitial && added.length) pushRecentShown(added.slice(0, 15).map(x => String(x.id)));
+    return added;
+  }
+
   async function loadSmartForYou(item){
     if(!item) return;
     const key = String(item.tmdb_id || item.id || item.title || item.name || "");
     if(!key) return;
-    if(fyState.key === key && fyState.items.length >= 18){
-      renderSmartForYouGrid();
-      return;
-    }
+    if(fyState.key === key && fyState.items.length >= 12){ renderFullForYouGrid(); return; }
 
-    fyState = { key, type: "movie", id: "", genres: "", lang: "", page: 1, items: [], seen: new Set(), loading: true };
+    fyState = { key, type: "movie", id: "", g1: "", g2: "", country: "", lang: "", page: 1, seed: Math.floor(Math.random() * 6), items: [], seen: new Set(), loading: true, done: false };
     const resolved = await resolveCurrentMeta(item);
     if(fyState.key !== key) return;
     if(!resolved){ fyState.loading = false; return; }
 
-    const { id, tp } = resolved;
-    fyState.id = id;
-    fyState.type = tp;
-    const dateKey = tp === "tv" ? "first_air_date.lte" : "primary_release_date.lte";
-    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
-
+    fyState.id = resolved.id; fyState.type = resolved.tp;
+    fyState.seed = (parseInt(resolved.id, 10) + Math.floor(Math.random() * 5)) % 11;
     try{
-      const [detR, rec1R, sim1R, rec2R, sim2R] = await Promise.allSettled([
-        fetch(mk("/" + tp + "/" + id)).then(r => r.json()),
-        fetch(mk("/" + tp + "/" + id + "/recommendations?page=1")).then(r => r.json()),
-        fetch(mk("/" + tp + "/" + id + "/similar?page=1")).then(r => r.json()),
-        fetch(mk("/" + tp + "/" + id + "/recommendations?page=2")).then(r => r.json()),
-        fetch(mk("/" + tp + "/" + id + "/similar?page=2")).then(r => r.json())
-      ]);
+      const det = await (await fetch(`https://api.themoviedb.org/3/${resolved.tp}/${resolved.id}?api_key=${TMDB_KEY}`)).json();
       if(fyState.key !== key) return;
-
-      const det = detR.status === "fulfilled" ? detR.value : null;
-      const gIds = det && Array.isArray(det.genres) ? det.genres.slice(0, 2).map(g => g.id) : [];
-      fyState.genres = gIds.join(",");
-      fyState.lang = (det && det.original_language) || "";
-
-      [rec1R, sim1R, rec2R, sim2R].forEach(r => {
-        if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, id);
-      });
-
-      // Top up with same-genre + same-language discover so list always has 30+ matching titles
-      if(fyState.items.length < 30){
-        const discUrls = [];
-        if(fyState.genres && fyState.lang){
-          discUrls.push(mk(`/discover/${tp}?with_genres=${fyState.genres}&with_original_language=${fyState.lang}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=1`));
-        }
-        if(fyState.genres){
-          discUrls.push(mk(`/discover/${tp}?with_genres=${fyState.genres}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=1`));
-        }
-        discUrls.push(mk(`/discover/${tp}?${dateKey}=${TODAY}&vote_count.gte=40&sort_by=popularity.desc&page=1`));
-        const dRes = await Promise.allSettled(discUrls.map(u => fetch(u).then(r => r.json())));
-        if(fyState.key !== key) return;
-        dRes.forEach(r => {
-          if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, id);
-        });
-      }
-      fyState.page = 2;
+      const gs = det && Array.isArray(det.genres) ? det.genres.map(g => g.id) : [];
+      fyState.g1 = gs[0] ? String(gs[0]) : "";
+      fyState.g2 = gs[1] ? String(gs[1]) : fyState.g1;
+      const oc = (det && Array.isArray(det.origin_country) && det.origin_country[0]) || (det && Array.isArray(det.production_countries) && det.production_countries[0] ? det.production_countries[0].iso_3166_1 : "");
+      fyState.country = oc || ""; fyState.lang = (det && det.original_language) || "";
+      await fetchMixedBatch(1, true);
+      if(fyState.key !== key) return;
+      fyState.page = 1;
     }catch(e){}
-
     fyState.loading = false;
-    renderSmartForYouGrid();
+    renderFullForYouGrid();
   }
 
   async function loadMoreForYou(){
-    if(fyState.loading || !fyState.id) return;
-    fyState.loading = true;
-    renderSmartForYouGrid();
-
-    const tp = fyState.type;
-    const nextPg = fyState.page + 1;
-    const dateKey = tp === "tv" ? "first_air_date.lte" : "primary_release_date.lte";
-    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
-    const reqs = [
-      fetch(mk(`/${tp}/${fyState.id}/similar?page=${nextPg}`)).then(r => r.json()),
-      fetch(mk(`/discover/${tp}?${fyState.genres ? "with_genres=" + fyState.genres + "&" : ""}${dateKey}=${TODAY}&sort_by=popularity.desc&page=${nextPg}`)).then(r => r.json())
-    ];
+    if(fyState.loading || fyState.done || !fyState.id) return;
+    if(fyState.page >= 14){ fyState.done = true; updateSentinel(); return; }
+    fyState.loading = true; updateSentinel();
+    const curKey = fyState.key, nextPg = fyState.page + 1;
+    let added = [];
     try{
-      const res = await Promise.allSettled(reqs);
-      res.forEach(r => {
-        if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, fyState.id);
-      });
+      added = await fetchMixedBatch(nextPg, false);
+      if(fyState.key !== curKey) return;
       fyState.page = nextPg;
+      if(!added.length) fyState.done = true;
     }catch(e){}
-
     fyState.loading = false;
-    renderSmartForYouGrid();
+    appendForYouCards(added);
   }
 
-  // Keep smart For You synced when opening online OR offline items
-  if(typeof window.renderForYou === "function" && !window.renderForYou._xb42Wrapped){
+  if(typeof window.renderForYou === "function" && !window.renderForYou._xb44Wrapped){
     const origFy = window.renderForYou;
     window.renderForYou = function(){
       const r = origFy.apply(this, arguments);
       if(typeof cur !== "undefined" && cur) setTimeout(() => loadSmartForYou(cur), 60);
       return r;
     };
-    window.renderForYou._xb42Wrapped = true;
+    window.renderForYou._xb44Wrapped = true;
+  }
+  let sleepTimerId = null, sleepEndAt = 0, sleepMins = 0, lastSetTap = 0;
+
+  function setSleepTimer(mins){
+    clearTimeout(sleepTimerId); sleepTimerId = null; sleepMins = mins;
+    if(mins <= 0){ sleepEndAt = 0; if(window.xbToast) xbToast("Sleep Timer: Off"); return; }
+    sleepEndAt = Date.now() + mins * 60000;
+    sleepTimerId = setTimeout(() => {
+      const v = document.querySelector("#p-box video");
+      if(v && !v.paused) try{ v.pause(); }catch(e){}
+      sleepMins = 0; sleepEndAt = 0;
+      if(window.xbToast) xbToast("Sleep Timer: Video paused");
+    }, mins * 60000);
+    if(window.xbToast) xbToast("Sleep Timer set: " + mins + " min");
+  }
+
+  function closePortraitSettings(){
+    const sh = document.getElementById("xb44-pset-sheet");
+    if(sh) sh.classList.remove("open");
+  }
+
+  function buildMediaTracksHtml(vid){
+    let qualHtml = "", audHtml = "";
+    const hls = window._xbHls, dash = window._xbDash;
+    if(hls && Array.isArray(hls.levels) && hls.levels.length > 1){
+      const curL = hls.currentLevel, seenH = new Set();
+      const btns = [`<button type="button" class="xb44-ps-pill ${curL === -1 ? "active" : ""}" data-qh="-1">Auto</button>`];
+      hls.levels.forEach((lv, idx) => {
+        const lbl = lv.height ? lv.height + "p" : "L" + (idx + 1);
+        if(seenH.has(lbl)) return; seenH.add(lbl);
+        btns.push(`<button type="button" class="xb44-ps-pill ${curL === idx ? "active" : ""}" data-qh="${idx}">${lbl}</button>`);
+      });
+      qualHtml = `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Quality</span><span>HLS</span></div><div class="xb44-ps-row">${btns.join("")}</div></div>`;
+    } else if(dash && dash.getBitrateInfoListFor){
+      try{
+        const list = dash.getBitrateInfoListFor("video") || [];
+        if(list.length > 1){
+          const autoOn = dash.getSettings && dash.getSettings().streaming && dash.getSettings().streaming.abr ? dash.getSettings().streaming.abr.autoSwitchBitrate.video : true;
+          const curIdx = dash.getQualityFor("video");
+          const btns = [`<button type="button" class="xb44-ps-pill ${autoOn ? "active" : ""}" data-qd="-1">Auto</button>`];
+          list.forEach((b, i) => btns.push(`<button type="button" class="xb44-ps-pill ${!autoOn && curIdx === i ? "active" : ""}" data-qd="${i}">${b.height ? b.height + "p" : Math.round((b.bitrate || 0) / 1000) + "k"}</button>`));
+          qualHtml = `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Quality</span><span>DASH</span></div><div class="xb44-ps-row">${btns.join("")}</div></div>`;
+        }
+      }catch(e){}
+    }
+    if(!qualHtml && vid.videoHeight > 0){
+      qualHtml = `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Video Quality</span><span>${vid.videoWidth}×${vid.videoHeight} • Direct</span></div></div>`;
+    }
+    if(hls && Array.isArray(hls.audioTracks) && hls.audioTracks.length > 1){
+      const btns = hls.audioTracks.map((t, i) => `<button type="button" class="xb44-ps-pill ${hls.audioTrack === i ? "active" : ""}" data-ah="${i}">${esc(t.name || t.lang || ("Track " + (i + 1)))}</button>`).join("");
+      audHtml = `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Audio Track</span></div><div class="xb44-ps-row">${btns}</div></div>`;
+    } else if(dash && dash.getTracksFor){
+      try{
+        const ts = dash.getTracksFor("audio") || [], curT = dash.getCurrentTrackFor("audio");
+        if(ts.length > 1){
+          const btns = ts.map((t, i) => `<button type="button" class="xb44-ps-pill ${curT && curT.id === t.id ? "active" : ""}" data-ad="${i}">${esc((t.lang || "Audio").toUpperCase() + (ts.length > 2 ? " " + (i + 1) : ""))}</button>`).join("");
+          audHtml = `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Audio Track</span></div><div class="xb44-ps-row">${btns}</div></div>`;
+        }
+      }catch(e){}
+    }
+    return qualHtml + audHtml;
+  }
+  function renderPortraitSettings(){
+    let sh = document.getElementById("xb44-pset-sheet");
+    if(!sh){
+      sh = document.createElement("div"); sh.id = "xb44-pset-sheet";
+      sh.addEventListener("click", e => { if(e.target === sh) closePortraitSettings(); });
+      document.body.appendChild(sh);
+    }
+    const vid = document.querySelector("#p-box video");
+    if(!vid){ closePortraitSettings(); return; }
+
+    const curRate = +(vid.playbackRate || 1).toFixed(2);
+    const curFit = vid.style.objectFit || "contain", curLoop = !!vid.loop;
+    let curVol = 100;
+    try{ if(window.XboxDL && XboxDL.getVolumePercent) curVol = XboxDL.getVolumePercent(); }catch(e){}
+    const boostMode = curVol > 165 ? 200 : (curVol > 115 ? 150 : 100);
+    const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+    const fits = [["contain", "Fit"], ["cover", "Zoom"], ["fill", "Stretch"]];
+    const boosts = [[100, "100% Normal"], [150, "150% Boost"], [200, "200% Max"]];
+    const sleeps = [[0, "Off"], [15, "15 min"], [30, "30 min"], [60, "60 min"]];
+    const sleepLeft = sleepEndAt > Date.now() ? Math.ceil((sleepEndAt - Date.now()) / 60000) + "m left" : "";
+
+    sh.innerHTML =
+      `<div class="xb44-ps-card">` +
+        `<div class="xb44-ps-hdr"><div class="xb44-ps-ttl">⚙ Player Settings</div><button type="button" class="xb44-ps-x" id="xb44-ps-close">✕</button></div>` +
+        `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Playback Speed</span><span>${curRate}x</span></div><div class="xb44-ps-row">` +
+          speeds.map(sp => `<button type="button" class="xb44-ps-pill ${curRate === sp ? "active" : ""}" data-spd="${sp}">${sp}x</button>`).join("") +
+        `</div></div>` +
+        `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Screen Fit</span></div><div class="xb44-ps-row">` +
+          fits.map(([v, l]) => `<button type="button" class="xb44-ps-pill ${curFit === v ? "active" : ""}" data-fit="${v}">${l}</button>`).join("") +
+        `</div></div>` + buildMediaTracksHtml(vid) +
+        `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Audio Boost</span><span>${curVol}%</span></div><div class="xb44-ps-row">` +
+          boosts.map(([v, l]) => `<button type="button" class="xb44-ps-pill ${boostMode === v ? "active" : ""}" data-vol="${v}">${l}</button>`).join("") +
+        `</div></div>` +
+        `<div class="xb44-ps-sec"><div class="xb44-ps-lbl"><span>Sleep Timer</span><span>${sleepLeft}</span></div><div class="xb44-ps-row">` +
+          sleeps.map(([v, l]) => `<button type="button" class="xb44-ps-pill ${sleepMins === v ? "active" : ""}" data-slp="${v}">${l}</button>`).join("") +
+        `</div></div>` +
+        `<div class="xb44-ps-sec" style="margin-bottom:4px"><div class="xb44-ps-lbl"><span>Extras</span></div><div class="xb44-ps-row">` +
+          `<button type="button" class="xb44-ps-pill ${curLoop ? "active" : ""}" id="xb44-loop-btn">🔁 Loop: ${curLoop ? "ON" : "OFF"}</button>` +
+          `<button type="button" class="xb44-ps-pill" id="xb44-land-btn">⛶ Landscape</button>` +
+        `</div></div>` +
+      `</div>`;
+
+    sh.querySelector("#xb44-ps-close").onclick = closePortraitSettings;
+    sh.querySelectorAll("[data-spd]").forEach(b => b.onclick = () => { try{ vid.playbackRate = parseFloat(b.dataset.spd) || 1; }catch(e){} renderPortraitSettings(); });
+    sh.querySelectorAll("[data-fit]").forEach(b => b.onclick = () => { vid.style.objectFit = b.dataset.fit || "contain"; renderPortraitSettings(); });
+    sh.querySelectorAll("[data-qh]").forEach(b => b.onclick = () => { if(window._xbHls) window._xbHls.currentLevel = parseInt(b.dataset.qh, 10); renderPortraitSettings(); });
+    sh.querySelectorAll("[data-qd]").forEach(b => b.onclick = () => {
+      const d = window._xbDash; if(!d) return;
+      const idx = parseInt(b.dataset.qd, 10);
+      if(idx < 0) d.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
+      else { d.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: false } } } }); d.setQualityFor("video", idx); }
+      renderPortraitSettings();
+    });
+    sh.querySelectorAll("[data-ah]").forEach(b => b.onclick = () => { if(window._xbHls) window._xbHls.audioTrack = parseInt(b.dataset.ah, 10); renderPortraitSettings(); });
+    sh.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => {
+      const d = window._xbDash; if(!d) return;
+      const t = (d.getTracksFor("audio") || [])[parseInt(b.dataset.ad, 10)];
+      if(t) d.setCurrentTrack(t);
+      renderPortraitSettings();
+    });
+    sh.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { if(window.XboxDL && XboxDL.setVolumePercent) XboxDL.setVolumePercent(parseInt(b.dataset.vol, 10) || 100); renderPortraitSettings(); });
+    sh.querySelectorAll("[data-slp]").forEach(b => b.onclick = () => { setSleepTimer(parseInt(b.dataset.slp, 10) || 0); renderPortraitSettings(); });
+    sh.querySelector("#xb44-loop-btn").onclick = () => { vid.loop = !vid.loop; renderPortraitSettings(); };
+    sh.querySelector("#xb44-land-btn").onclick = () => { closePortraitSettings(); if(typeof toggleLand === "function") toggleLand(); else if(typeof window.toggleLand === "function") window.toggleLand(); };
+    sh.classList.add("open");
+  }
+  function ensurePortraitSettingsBtn(){
+    const ov = document.getElementById("mb-ov"), pBox = document.getElementById("p-box");
+    if(!ov || !pBox || !pBox.querySelector("video")) return;
+    if(!ov.querySelector("#xb44-pset-btn")){
+      const btn = document.createElement("button");
+      btn.id = "xb44-pset-btn"; btn.type = "button"; btn.setAttribute("aria-label", "Settings");
+      btn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+      const onTap = e => {
+        e.preventDefault(); e.stopPropagation();
+        const now = Date.now(); if(now - lastSetTap < 260) return; lastSetTap = now;
+        renderPortraitSettings();
+      };
+      btn.addEventListener("click", onTap);
+      btn.addEventListener("touchend", onTap, { passive: false });
+      ov.appendChild(btn);
+    }
   }
 
   function updateUpcomingBanner(){
@@ -3503,37 +3653,30 @@ body.land-mode #xb40-next-srv{display:none !important}
     let bar = document.getElementById("xb40-unrel-bar");
     const pBox = document.getElementById("p-box");
     if(!bar && pBox && pBox.parentElement){
-      bar = document.createElement("div");
-      bar.id = "xb40-unrel-bar";
+      bar = document.createElement("div"); bar.id = "xb40-unrel-bar";
       pBox.parentElement.insertBefore(bar, pBox.nextSibling);
     }
     if(!bar) return;
     const isUnrel = (typeof cur !== "undefined" && cur && !String(cur.url || "").startsWith("file://") && isFutureRelease(cur));
     if(isUnrel){
-      const rd = cur.release_date || cur.first_air_date || cur.year || "Upcoming";
-      bar.textContent = "Coming Soon (" + rd + ") — Cinema/OTT par release hone ke baad play hoga.";
+      bar.textContent = "Coming Soon (" + (cur.release_date || cur.first_air_date || cur.year || "Upcoming") + ") — Cinema/OTT par release hone ke baad play hoga.";
       bar.classList.add("show");
-    } else {
-      bar.classList.remove("show");
-    }
+    } else bar.classList.remove("show");
   }
 
   function ensureSwitchServerBtn(){
     const pBox = document.getElementById("p-box");
     if(!pBox) return;
-    const hasIframe = !!pBox.querySelector("iframe");
     let btn = document.getElementById("xb40-next-srv");
-    if(!hasIframe){ if(btn) btn.remove(); return; }
+    if(!pBox.querySelector("iframe")){ if(btn) btn.remove(); return; }
     if(!btn || !pBox.contains(btn)){
       btn = document.createElement("button");
-      btn.id = "xb40-next-srv"; btn.type = "button";
-      btn.textContent = "Switch Server ↻";
+      btn.id = "xb40-next-srv"; btn.type = "button"; btn.textContent = "Switch Server ↻";
       btn.onclick = e => {
         e.preventDefault(); e.stopPropagation();
         const chips = Array.from(document.querySelectorAll("#srv-chips .chip"));
         if(!chips.length) return;
-        const curIdx = chips.findIndex(c => c.classList.contains("active"));
-        const nextBtn = chips[(curIdx + 1) % chips.length];
+        const nextBtn = chips[(chips.findIndex(c => c.classList.contains("active")) + 1) % chips.length];
         if(nextBtn){ nextBtn.click(); if(window.xbToast) xbToast("Switching to " + (nextBtn.textContent || "Next Server")); }
       };
       pBox.appendChild(btn);
@@ -3544,28 +3687,23 @@ body.land-mode #xb40-next-srv{display:none !important}
 
   let lastCurKey = "";
   setInterval(() => {
-    ensureTopBlackBar();
+    ensureTopBlackBar(); ensurePortraitSettingsBtn();
     if(!homeCleaned) separateUpcomingFromHome();
     if(!document.getElementById("xb42-coming-sec") && (upcomingMovies.length || upcomingTv.length)) renderComingSoonSection();
-    updateUpcomingBanner();
-    ensureSwitchServerBtn();
-
+    updateUpcomingBanner(); ensureSwitchServerBtn();
     const modal = document.getElementById("modal");
     if(modal && getComputedStyle(modal).display !== "none" && typeof cur !== "undefined" && cur){
       const ck = String(cur.tmdb_id || cur.id || cur.title || cur.name || "");
-      if(ck && ck !== lastCurKey){
-        lastCurKey = ck;
-        loadSmartForYou(cur);
-      } else if(fyState.key === ck && fyState.items.length){
+      if(ck && ck !== lastCurKey){ lastCurKey = ck; loadSmartForYou(cur); }
+      else if(fyState.key === ck && fyState.items.length){
         const g = findForYouGrid();
-        if(g && !g.querySelector(".xb42-fy-card")) renderSmartForYouGrid();
+        if(g && !g.querySelector(".xb42-fy-card")) renderFullForYouGrid();
       }
-    } else {
-      lastCurKey = "";
-    }
-  }, 650);
+    } else { lastCurKey = ""; closePortraitSettings(); }
+  }, 600);
 })();
 </script>
 <!-- XBOX_V40_END -->
+
 
 </body></html>
