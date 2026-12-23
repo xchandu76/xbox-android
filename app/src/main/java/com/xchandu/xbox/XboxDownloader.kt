@@ -69,7 +69,7 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
         private val skipHosts = listOf(
             "127.0.0.1", "localhost", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com", "themoviedb.org", "tmdb.org", "gstatic.com", "googleapis.com",
             "google-analytics", "doubleclick", "googletagmanager", "cloudflareinsights",
-            "fonts.google", "facebook.com", "eporner.com", "youtube.com", "clarity.ms"
+            "fonts.google", "facebook.com", "youtube.com", "clarity.ms"
         )
         private val hardSkipExts = listOf(
             ".js", ".css", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf",
@@ -101,8 +101,11 @@ class XboxDownloader(private val ctx: Context, private val webView: WebView) {
             val isHlsUrl = path.endsWith(".m3u8") || low.contains(".m3u8?") || low.contains("/m3u8") || low.contains("m3u8-proxy")
             val isDashUrl = path.endsWith(".mpd") || low.contains(".mpd?")
             val isMp4Url = path.endsWith(".mp4") || low.contains(".mp4?") || path.endsWith(".mkv") || path.endsWith(".webm")
+            val fetchDest = hdrs.entries.firstOrNull { it.key.equals("Sec-Fetch-Dest", true) }?.value?.lowercase() ?: ""
+            val isSkipAsset = hardSkipExts.any { path.endsWith(it) } || imgExts.any { path.endsWith(it) }
+            val isVideoDest = !isSkipAsset && fetchDest == "video"
 
-            if (isHlsUrl || isDashUrl || isMp4Url) {
+            if (isHlsUrl || isDashUrl || isMp4Url || isVideoDest) {
                 val ck = getCookieSafe(url)
                 val lbl = when {
                     isDashUrl -> "DASH Stream (MPD)"
