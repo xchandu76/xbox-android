@@ -3069,6 +3069,7 @@ loadHome();
 /* 1. Top Solid Black Status-Bar Patti (Portrait Only) */
 #xb42-top-bar{position:fixed;top:0;left:0;right:0;height:max(38px,env(safe-area-inset-top));background:#000;z-index:99990;pointer-events:none}
 body.land-mode #xb42-top-bar{display:none !important}
+@media (orientation:landscape){#xb42-top-bar{display:none !important}}
 body:not(.land-mode) #modal{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important;background:#000 !important}
 body:not(.land-mode) #p-box{position:sticky !important;top:0 !important;z-index:65 !important;background:#000 !important}
 body:not(.land-mode) #page-home,body:not(.land-mode) #page-downloads,body:not(.land-mode) #page-me,body:not(.land-mode) #page-live{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important}
