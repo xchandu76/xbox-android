@@ -1,4 +1,7 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Xbox</title><style>
+<!DOCTYPE html><html><head>
+<!-- XBOX_V39_ENC_START -->
+<script>(function(){var e=window.encodeURIComponent;window.encodeURIComponent=function(v){return e(v).replace(/'/g,"%27");};})();</script>
+<!-- XBOX_V39_ENC_END --><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Xbox</title><style>
 :root{--bg:#0F1115;--card:#181B22;--card2:#222631;--green:#00E676;--txt:#fff;--muted:#9CA3AF}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 body{background:var(--bg);color:var(--txt);font-family:sans-serif;padding-bottom:74px;overflow-x:hidden}
@@ -2682,10 +2685,10 @@ loadHome();
       if(Date.now() < suppressClickUntil && !isCtrl(e.target)){ e.stopImmediatePropagation(); e.preventDefault(); }
     }, true);
   }
-  // 4. Unified Online + Offline Xbox Player (Preloaded HLS + DASH + MP4 Proxy)
+  // 4. Unified Online + Offline Xbox Player (Build #39: Anti-Loop + 5 Backup Servers + Click Fix)
   let hlsLibP = null, dashLibP = null;
   let activeHls = null, activeDash = null;
-  let onlineCtx = { active: false, usingCustom: false, embedSrc: "", title: "", triedUrls: new Set(), fbTimer: null };
+  let onlineCtx = { active: false, usingCustom: false, gaveUp: false, failCount: 0, embedSrc: "", title: "", triedUrls: new Set(), fbTimer: null, stallTimer: null, lastReason: "" };
 
   function loadFromCdns(urls, globalName){
     if(window[globalName]) return Promise.resolve(window[globalName]);
@@ -2732,20 +2735,90 @@ loadHome();
     if(activeHls){ try{ activeHls.destroy(); }catch(e){} activeHls = null; }
     if(activeDash){ try{ activeDash.reset(); }catch(e){} activeDash = null; }
     clearTimeout(onlineCtx.fbTimer);
+    clearTimeout(onlineCtx.stallTimer);
     setOnlineLoader(false);
   }
 
+  function buildBackupServers(){
+    let id = "", isTv = false, sn = 1, ep = 1;
+    try{
+      if(typeof cur !== "undefined" && cur){
+        id = String(cur.tmdb_id || cur.id || "").replace(/^tmdb_/, "");
+        isTv = (cur.type === "tv" || cur.media_type === "tv");
+      }
+      if(typeof curSeason !== "undefined" && curSeason) sn = Number(curSeason) || 1;
+      if(typeof curEp !== "undefined" && curEp) ep = Number(curEp) || 1;
+    }catch(e){}
+    if(!id || !/^\d+$/.test(id)) return [];
+    if(isTv){
+      return [
+        { name: "VidSrc CC", url: `https://vidsrc.cc/v2/embed/tv/${id}/${sn}/${ep}` },
+        { name: "VidSrc ME", url: `https://vidsrc.xyz/embed/tv?tmdb=${id}&season=${sn}&episode=${ep}` },
+        { name: "AutoEmbed 2", url: `https://player.autoembed.cc/embed/tv/${id}/${sn}/${ep}` },
+        { name: "MoviesAPI", url: `https://moviesapi.club/tv/${id}-${sn}-${ep}` },
+        { name: "2Embed", url: `https://www.2embed.cc/embedtv/${id}&s=${sn}&e=${ep}` }
+      ];
+    }
+    return [
+      { name: "VidSrc CC", url: `https://vidsrc.cc/v2/embed/movie/${id}` },
+      { name: "VidSrc ME", url: `https://vidsrc.xyz/embed/movie?tmdb=${id}` },
+      { name: "AutoEmbed 2", url: `https://player.autoembed.cc/embed/movie/${id}` },
+      { name: "MoviesAPI", url: `https://moviesapi.club/movie/${id}` },
+      { name: "2Embed", url: `https://www.2embed.cc/embed/${id}` }
+    ];
+  }
+
+  function loadBackupServer(url, chipEl){
+    const pBox = document.getElementById("p-box");
+    if(!pBox || !url) return;
+    destroyEngines();
+    if(window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
+    onlineCtx.usingCustom = false;
+    onlineCtx.gaveUp = false;
+    onlineCtx.failCount = 0;
+    onlineCtx.triedUrls = new Set();
+    onlineCtx.embedSrc = url;
+    document.querySelectorAll("#srv-chips .chip").forEach(c => c.classList.remove("active"));
+    if(chipEl) chipEl.classList.add("active");
+    pBox.innerHTML = `<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" src="${url}" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;
+  }
+
+  function injectBackupServers(){
+    if(!onlineCtx.active) return;
+    const box = document.getElementById("srv-chips");
+    if(!box) return;
+    const list = buildBackupServers();
+    if(!list.length) return;
+    box.querySelectorAll(".xb39-bk").forEach(el => el.remove());
+    list.forEach(s => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip xb39-bk";
+      btn.textContent = s.name;
+      btn.onclick = () => loadBackupServer(s.url, btn);
+      box.appendChild(btn);
+    });
+    // If default backend failed and iframe has no http src yet, auto-load VidSrc CC
+    const fr = document.querySelector("#p-box iframe");
+    if(!onlineCtx.usingCustom && fr && (!fr.src || fr.src === "about:blank" || !fr.src.startsWith("http"))){
+      const firstBk = box.querySelector(".xb39-bk");
+      if(firstBk) loadBackupServer(list[0].url, firstBk);
+    }
+  }
+
+  const AD_RX = /\/ads?\/|doubleclick|googlesyndication|vast|ima3|bumper|telemetry|analytics|pixel|pre-?roll/i;
   function findNextStream(){
     if(!window.XboxDL || !XboxDL.getDetectedStreams) return null;
     try{
       const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]").filter(s =>
-        s && s.url && !s.url.includes("127.0.0.1") && !s.url.includes("localhost") && !onlineCtx.triedUrls.has(s.url)
+        s && s.url && !s.url.includes("127.0.0.1") && !s.url.includes("localhost") &&
+        !AD_RX.test(s.url) && !onlineCtx.triedUrls.has(s.url)
       );
       if(!arr.length) return null;
       return arr.find(s => /hls.*master/i.test(s.type || ""))
           || arr.find(s => /hls/i.test(s.type || "") || /\.m3u8/i.test(s.url))
-          || arr.find(s => /dash/i.test(s.type || "") || /\.mpd/i.test(s.url))
           || arr.find(s => /mp4/i.test(s.type || "") || /\.(mp4|webm)/i.test(s.url))
+          || arr.find(s => /dash/i.test(s.type || "") || /\.mpd/i.test(s.url))
           || arr[0];
     }catch(e){ return null; }
   }
@@ -2755,6 +2828,7 @@ loadHome();
     const pBox = document.getElementById("p-box");
     if(!pBox || !onlineCtx.embedSrc) return;
     onlineCtx.usingCustom = false;
+    onlineCtx.gaveUp = true;
     pBox.innerHTML = `<button class="p-back-fab" onclick="mbBack()">❮</button><iframe id="p-frame" src="${onlineCtx.embedSrc}" allowfullscreen allow="autoplay;fullscreen;encrypted-media"></iframe>`;
   }
 
@@ -2773,11 +2847,10 @@ loadHome();
     const isDash = /dash/i.test(stType) || /\.mpd/i.test(stream.url) || proxyUrl.includes("/dash/");
     const isHls = !isDash && (/hls/i.test(stType) || /\.m3u8/i.test(stream.url) || proxyUrl.endsWith(".m3u8"));
 
-    // Preload JS engine BEFORE replacing iframe so transition is instant
     let EngineLib = null;
     if(isDash) EngineLib = await loadDash();
     else if(isHls) EngineLib = await loadHls();
-    if(!onlineCtx.active) return;
+    if(!onlineCtx.active || onlineCtx.gaveUp) return;
 
     const savedCur = (typeof cur !== "undefined") ? cur : null;
     const resBox = document.getElementById("res-box");
@@ -2786,9 +2859,7 @@ loadHome();
     const savedDl = floatDl ? floatDl.style.display : "";
     const savedMeta = [];
     document.querySelectorAll("#modal div, #modal span, #modal p").forEach(el => {
-      if(!el.closest("#p-box") && el.children.length <= 3 && (el.textContent || "").includes("|")){
-        savedMeta.push([el, el.innerHTML]);
-      }
+      if(!el.closest("#p-box") && el.children.length <= 3 && (el.textContent || "").includes("|")) savedMeta.push([el, el.innerHTML]);
     });
 
     const ttl = (savedCur && (savedCur.title || savedCur.name)) || onlineCtx.title || "Xbox Stream";
@@ -2804,7 +2875,6 @@ loadHome();
       if((el.textContent || "").includes("Offline / Direct Native Player")) el.innerHTML = html;
     });
 
-    // Apply portrait cleanup immediately (no button flicker)
     ensurePortraitFsBtn();
     bindUnifiedGestures();
     const ov = document.getElementById("mb-ov");
@@ -2819,31 +2889,25 @@ loadHome();
 
     const vid = pBox && pBox.querySelector("video");
     if(!vid){ restoreWebEmbed(); return; }
-    if(isHls || isDash){
-      vid.removeAttribute("src");
-      try{ vid.load(); }catch(e){}
-    }
+    if(isHls || isDash){ vid.removeAttribute("src"); try{ vid.load(); }catch(e){} }
 
     setOnlineLoader(true, isDash ? "Connecting HD Stream..." : "Loading Stream...");
 
-    let loaded = false;
+    let started = false;
     const onReady = () => {
-      loaded = true;
+      started = true;
       clearTimeout(onlineCtx.fbTimer);
       setOnlineLoader(false);
     };
     const onFail = reason => {
-      if(loaded || !onlineCtx.usingCustom) return;
+      if(!onlineCtx.usingCustom) return;
+      if(started && vid.currentTime > 1.5) return;
+      onlineCtx.failCount += 1;
       if(reason) onlineCtx.lastReason = reason;
-      const alt = findNextStream();
-      if(alt) playOnlineInXboxPlayer(alt);
-      else {
-        let pErr = "";
-        try{ if(window.XboxDL && XboxDL.getLastProxyError) pErr = XboxDL.getLastProxyError(); }catch(e){}
-        const info = pErr || onlineCtx.lastReason || "Stream unsupported";
-        restoreWebEmbed();
-        if(window.xbToast) xbToast("Web Player: " + String(info).slice(0, 62));
-      }
+      const alt = onlineCtx.failCount < 2 ? findNextStream() : null;
+      if(alt){ playOnlineInXboxPlayer(alt); return; }
+      restoreWebEmbed();
+      if(window.xbToast) xbToast("Is server me issue hai — Web Player ya neeche doosra server try karein");
     };
 
     vid.addEventListener("playing", onReady, { once: true });
@@ -2852,8 +2916,11 @@ loadHome();
     vid.addEventListener("playing", () => setOnlineLoader(false));
 
     onlineCtx.fbTimer = setTimeout(() => {
-      if(!loaded && onlineCtx.usingCustom && vid.readyState < 2) onFail("Timeout");
-    }, 14000);
+      if(!started && onlineCtx.usingCustom && vid.readyState < 2) onFail("Timeout");
+    }, 10000);
+    onlineCtx.stallTimer = setTimeout(() => {
+      if(onlineCtx.usingCustom && vid.currentTime < 0.25 && vid.readyState < 3) onFail("Stalled");
+    }, 12500);
 
     if(isDash){
       if(EngineLib){
@@ -2861,45 +2928,39 @@ loadHome();
         activeDash = EngineLib.MediaPlayer().create();
         activeDash.updateSettings({
           debug: { logLevel: 0 },
-          streaming: {
-            text: { defaultEnabled: false },
-            buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 20 },
-            retryAttempts: { MPD: 2, MediaSegment: 2 }
-          }
+          streaming: { text: { defaultEnabled: false }, buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 20 }, retryAttempts: { MPD: 2, MediaSegment: 2 } }
         });
         activeDash.initialize(vid, proxyUrl, true);
         activeDash.on(EngineLib.MediaPlayer.events.STREAM_INITIALIZED, () => { vid.play().catch(()=>{}); });
         activeDash.on(EngineLib.MediaPlayer.events.ERROR, e => {
           const eo = (e && e.error) ? e.error : {};
-          const code = eo.code || "";
-          const msg = String(eo.message || (e && e.event && e.event.message) || "").trim();
-          const low = msg.toLowerCase();
-          if(low.includes("text") || low.includes("subtitle") || low.includes("caption") || low.includes("vtt") || low.includes("ttml")) return;
-          if(!loaded) onFail("DASH " + code + (msg ? ": " + msg.slice(0, 44) : ""));
+          const msg = String(eo.message || (e && e.event && e.event.message) || "").toLowerCase();
+          if(msg.includes("text") || msg.includes("subtitle") || msg.includes("caption") || msg.includes("vtt") || msg.includes("ttml")) return;
+          if(!started) onFail("DASH error");
         });
-      } else onFail("dash.js load failed");
+      } else onFail("dash.js error");
     } else if(isHls){
       if(EngineLib && EngineLib.isSupported()){
-        activeHls = new EngineLib({ enableWorker: true, maxBufferLength: 28, manifestLoadingTimeOut: 14000, fragLoadingTimeOut: 15000 });
+        activeHls = new EngineLib({ enableWorker: true, maxBufferLength: 28, manifestLoadingTimeOut: 11000, fragLoadingTimeOut: 12000 });
         activeHls.loadSource(proxyUrl);
         activeHls.attachMedia(vid);
         activeHls.on(EngineLib.Events.MANIFEST_PARSED, () => { vid.play().catch(()=>{}); });
         activeHls.on(EngineLib.Events.ERROR, (_, data) => {
-          if(data && data.fatal && !loaded) onFail("HLS: " + (data.details || data.type || "fatal"));
+          if(data && data.fatal && !started) onFail("HLS error");
         });
       } else {
         vid.src = proxyUrl;
-        vid.addEventListener("error", onFail, { once: true });
+        vid.addEventListener("error", () => onFail("HLS native error"), { once: true });
         vid.play().catch(()=>{});
       }
     } else {
-      vid.addEventListener("error", onFail, { once: true });
+      vid.addEventListener("error", () => onFail("MP4 error"), { once: true });
       vid.play().catch(()=>{});
     }
   }
 
   function tryAutoSwitchOnline(){
-    if(!onlineCtx.active || onlineCtx.usingCustom) return;
+    if(!onlineCtx.active || onlineCtx.usingCustom || onlineCtx.gaveUp) return;
     const modal = document.getElementById("modal");
     if(!modal || getComputedStyle(modal).display === "none") return;
     const fr = document.querySelector("#p-box iframe");
@@ -2909,38 +2970,78 @@ loadHome();
     if(st) playOnlineInXboxPlayer(st);
   }
 
-  if(typeof window.openItem === "function" && !window.openItem._xb36Wrapped){
+  if(typeof window.openItem === "function" && !window.openItem._xb39Wrapped){
     const prevOpen = window.openItem;
     window.openItem = async function(enc){
       destroyEngines();
       loadHls(); loadDash();
-      let ttl = "";
-      try{ const it = JSON.parse(decodeURIComponent(enc)); ttl = it.title || it.name || ""; }catch(e){}
-      onlineCtx = { active: true, usingCustom: false, embedSrc: "", title: ttl, triedUrls: new Set(), fbTimer: null };
-      return prevOpen.apply(this, arguments);
+      let fixedEnc = enc, ttl = "";
+      try{
+        const raw = typeof enc === "string" ? JSON.parse(decodeURIComponent(enc)) : enc;
+        if(raw && typeof raw === "object"){
+          const id = raw.tmdb_id || raw.id;
+          const tp = (raw.type === "tv" || raw.media_type === "tv") ? "tv" : "movie";
+          raw.id = id; raw.tmdb_id = id; raw.type = tp; raw.media_type = tp;
+          raw.title = raw.title || raw.name || "Untitled";
+          ttl = raw.title;
+          fixedEnc = encodeURIComponent(JSON.stringify(raw));
+        }
+      }catch(e){}
+      onlineCtx = { active: true, usingCustom: false, gaveUp: false, failCount: 0, embedSrc: "", title: ttl, triedUrls: new Set(), fbTimer: null, stallTimer: null, lastReason: "" };
+      try{
+        const ret = await prevOpen.call(this, fixedEnc);
+        const modal = document.getElementById("modal");
+        if(modal){ modal.style.display = "flex"; modal.scrollTop = 0; }
+        setTimeout(injectBackupServers, 450);
+        setTimeout(injectBackupServers, 1900);
+        return ret;
+      }catch(err){
+        if(window.xbToast) xbToast("Open error: " + (err && err.message ? err.message : String(err)).slice(0, 50));
+      }
     };
-    window.openItem._xb36Wrapped = true;
+    window.openItem._xb39Wrapped = true;
   }
 
-  if(typeof window.selectServer === "function" && !window.selectServer._xb36Wrapped){
+  if(typeof window.selectServer === "function" && !window.selectServer._xb39Wrapped){
     const prevSrv = window.selectServer;
     window.selectServer = function(){
       destroyEngines();
+      if(window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
       onlineCtx.usingCustom = false;
+      onlineCtx.gaveUp = false;
+      onlineCtx.failCount = 0;
       onlineCtx.embedSrc = "";
       onlineCtx.triedUrls = new Set();
       return prevSrv.apply(this, arguments);
     };
-    window.selectServer._xb36Wrapped = true;
+    window.selectServer._xb39Wrapped = true;
+  }
+
+  if(typeof window.pickEp === "function" && !window.pickEp._xb39Wrapped){
+    const prevEp = window.pickEp;
+    window.pickEp = function(){
+      destroyEngines();
+      if(window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
+      onlineCtx.usingCustom = false;
+      onlineCtx.gaveUp = false;
+      onlineCtx.failCount = 0;
+      onlineCtx.embedSrc = "";
+      onlineCtx.triedUrls = new Set();
+      const r = prevEp.apply(this, arguments);
+      setTimeout(injectBackupServers, 500);
+      setTimeout(injectBackupServers, 1800);
+      return r;
+    };
+    window.pickEp._xb39Wrapped = true;
   }
 
   const prevDet = window._onStreamDetected;
   let detTimer = null;
   window._onStreamDetected = function(cnt){
     if(typeof prevDet === "function") try{ prevDet(cnt); }catch(e){}
-    if(!onlineCtx.active || onlineCtx.usingCustom) return;
+    if(!onlineCtx.active || onlineCtx.usingCustom || onlineCtx.gaveUp) return;
     clearTimeout(detTimer);
-    detTimer = setTimeout(tryAutoSwitchOnline, 500);
+    detTimer = setTimeout(tryAutoSwitchOnline, 650);
   };
 
   setInterval(() => {
@@ -2950,14 +3051,17 @@ loadHome();
       onlineCtx.active = false;
     } else {
       tryAutoSwitchOnline();
+      const box = document.getElementById("srv-chips");
+      if(box && !box.querySelector(".xb39-bk")) injectBackupServers();
     }
     ensurePortraitFsBtn();
     fixModalGridAndPills();
     bindUnifiedGestures();
-  }, 700);
+  }, 750);
 })();
 </script>
 <!-- XBOX_V35_END -->
+
 
 
 </body></html>

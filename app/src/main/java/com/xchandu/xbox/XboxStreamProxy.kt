@@ -173,30 +173,14 @@ object XboxStreamProxy {
                 writeErr(out, 404); return
             }
 
-            conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 12000
-                readTimeout = 22000
-                setRequestProperty("Accept-Encoding", "identity")
-                var hasUa = false; var hasCk = false
-                for ((k, v) in entry.headers) {
-                    if (k.equals("User-Agent", true)) hasUa = true
-                    if (k.equals("Cookie", true)) hasCk = true
-                    if (!k.equals("Host", true) && !k.equals("Range", true) && !k.equals("Accept-Encoding", true)) {
-                        setRequestProperty(k, v)
-                    }
-                }
-                if (!hasUa) setRequestProperty("User-Agent", DEF_UA)
-                if (!hasCk) {
-                    val ck = try { CookieManager.getInstance().getCookie(targetUrl) ?: "" } catch (_: Exception) { "" }
-                    if (ck.isNotEmpty()) setRequestProperty("Cookie", ck)
-                }
-                if (rangeHdr.isNotEmpty() && (isSegReq || path.endsWith(".mp4"))) {
-                    setRequestProperty("Range", rangeHdr)
-                }
+            val sendRange = rangeHdr.isNotEmpty() && (isSegReq || path.endsWith(".mp4"))
+            conn = openUpstream(targetUrl, entry.headers, if (sendRange) rangeHdr else "", true)
+            var code = conn.responseCode
+            if (code == 403) {
+                try { conn.disconnect() } catch (_: Exception) {}
+                conn = openUpstream(targetUrl, entry.headers, if (sendRange) rangeHdr else "", false)
+                code = conn.responseCode
             }
-
-            val code = conn.responseCode
             if (code !in 200..299 && code != 206) {
                 lastError = "Upstream HTTP $code"
                 writeErr(out, code); return
@@ -326,6 +310,39 @@ object XboxStreamProxy {
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
             try { sock.close() } catch (_: Exception) {}
+        }
+    }
+
+    private fun openUpstream(targetUrl: String, hdrs: Map<String, String>, rangeHdr: String, withRef: Boolean): HttpURLConnection {
+        return (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = 12000
+            readTimeout = 22000
+            setRequestProperty("Accept-Encoding", "identity")
+            setRequestProperty("Accept", "*/*")
+            var hasUa = false; var hasCk = false; var hasOrigin = false; var refVal = ""
+            for ((k, v) in hdrs) {
+                if (k.equals("User-Agent", true)) hasUa = true
+                if (k.equals("Cookie", true)) hasCk = true
+                if (k.equals("Origin", true)) hasOrigin = true
+                if (k.equals("Referer", true)) refVal = v
+                if (!withRef && (k.equals("Referer", true) || k.equals("Origin", true))) continue
+                if (!k.equals("Host", true) && !k.equals("Range", true) && !k.equals("Accept-Encoding", true)) {
+                    setRequestProperty(k, v)
+                }
+            }
+            if (withRef && !hasOrigin && refVal.startsWith("http")) {
+                try {
+                    val ru = URL(refVal)
+                    setRequestProperty("Origin", "${ru.protocol}://${ru.host}")
+                } catch (_: Exception) {}
+            }
+            if (!hasUa) setRequestProperty("User-Agent", DEF_UA)
+            if (!hasCk) {
+                val ck = try { CookieManager.getInstance().getCookie(targetUrl) ?: "" } catch (_: Exception) { "" }
+                if (ck.isNotEmpty()) setRequestProperty("Cookie", ck)
+            }
+            if (rangeHdr.isNotEmpty()) setRequestProperty("Range", rangeHdr)
         }
     }
 
