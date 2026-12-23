@@ -607,7 +607,7 @@ loadHome();
   <div style="padding:12px 14px;border-bottom:1px solid #1b1f29">
     <div id="xb-ap-fulltitle" style="font-size:15px;font-weight:700"></div>
     <div id="xb-ap-meta" style="font-size:12px;color:#9ca3af;margin-top:4px"></div>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="xb-pill" onclick="xbSaveAdultToList()">＋ Add to My List</button><button class="xb-pill" onclick="xbShareCurrent()">↗ Share</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="xb-pill" onclick="xbSaveAdultToList()">＋ Add to My List</button><button class="xb-pill" onclick="xbShareCurrent()">↗ Share</button><button id="xb48-ap-dl" type="button" class="xb-pill" onclick="xbOpenAdultDownload()">↓ Download</button></div>
   </div>
   <div class="xb-scroll"><div style="font-size:14px;font-weight:700;margin-bottom:10px">For you</div><div id="xb-ap-related" class="xb-grid-2"></div></div>
 </div>
@@ -3980,32 +3980,16 @@ body.land-mode #xb44-pset-btn{display:none !important}
 
 
 
+
+
 <!-- XBOX_V46_START -->
 <style>
-#xb47-inline-dl{
-  display:inline-flex;align-items:center;gap:6px;
-  background:#00E676;color:#07110d;border:none;border-radius:20px;
-  padding:8px 15px;font-size:13px;font-weight:900;cursor:pointer;
-  white-space:nowrap;flex-shrink:0;margin-left:2px;
-}
-#xb47-inline-dl.waiting{background:#181d28;color:#00E676;border:1px solid #00E676}
-
-#xb46-ap-dl-btn{
-  position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
-  z-index:2147483645;display:none;align-items:center;gap:8px;
-  background:#00E676;color:#07110d;border:none;border-radius:26px;
-  padding:11px 22px;font-size:13.5px;font-weight:900;cursor:pointer;
-  box-shadow:0 6px 20px rgba(0,230,118,.38);white-space:nowrap;
-}
-#xb46-ap-dl-btn.waiting{background:#151a24;color:#e2e8f0;border:1px solid #00E676}
-#xb46-ap-dl-btn.show{display:flex}
-@media (orientation:landscape){#xb46-ap-dl-btn{display:none !important}}
-body.land-mode #xb46-ap-dl-btn{display:none !important}
-
+#xb48-ap-dl{border:1px solid #00E676 !important;color:#00E676 !important;font-weight:800 !important}
+#xb48-ap-dl.ready{background:#00E676 !important;color:#07110d !important;border-color:#00E676 !important}
 #xb46-ap-dl-sheet{
   position:fixed;inset:0;z-index:2147483647;display:none;
   align-items:flex-end;justify-content:center;
-  background:rgba(0,0,0,.72);backdrop-filter:blur(4px);
+  background:rgba(0,0,0,.74);backdrop-filter:blur(4px);
 }
 #xb46-ap-dl-sheet.open{display:flex}
 .xb46-card{
@@ -4033,90 +4017,58 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
 (function(){
   const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
   const AD_RX = /doubleclick|googlesyndication|vast|ima3|exoclick|juicyads|trafficjunky|popads|analytics|telemetry|pixel/i;
+  let apPoster = "", cachedStreams = [];
 
-  let apMeta = { title: "18+ Video", poster: "" };
-  let lastVideoSig = "";
-  let cachedStreams = [];
+  function getAdultModal(){
+    const t = document.getElementById("xb-ap-fulltitle");
+    if(!t) return null;
+    let p = t.parentElement;
+    while(p && p !== document.body){
+      if(p.classList.contains("xb-page") || p.classList.contains("xb-modal") || getComputedStyle(p).position === "fixed") return p;
+      p = p.parentElement;
+    }
+    return t.parentElement ? t.parentElement.parentElement : null;
+  }
 
-  function isVis(el){
-    if(!el) return false;
-    const st = getComputedStyle(el);
+  function isAdultOpen(){
+    const m = getAdultModal();
+    if(!m) return false;
+    const st = getComputedStyle(m);
     if(st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) return false;
-    const r = el.getBoundingClientRect();
+    const r = m.getBoundingClientRect();
     return r.width > 120 && r.height > 120;
   }
 
-  // Dynamically find the open 18+ player modal & its "+ Add to My List" action bar
-  function findAdultPlayerCtx(){
-    let addBtn = null;
-    const btns = document.querySelectorAll("button, div, span, a");
-    for(const el of btns){
-      if(el.children.length > 1) continue;
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if(t === "+ Add to My List" || t === "✓ In My List" || t === "Added to My List"){
-        const r = el.getBoundingClientRect();
-        if(r.width > 40 && r.height > 15 && getComputedStyle(el).display !== "none"){
-          addBtn = el; break;
-        }
-      }
-    }
-    let modal = null;
-    if(addBtn){
-      let p = addBtn.parentElement;
-      while(p && p !== document.body){
-        const st = getComputedStyle(p);
-        if(st.position === "fixed" || p.getBoundingClientRect().height > window.innerHeight * 0.7){
-          modal = p; break;
-        }
-        p = p.parentElement;
-      }
-    }
-    if(!modal){
-      const byId = document.getElementById("xb-ap-modal");
-      if(isVis(byId)) modal = byId;
-    }
-    if(!modal || !isVis(modal)) return null;
-    return { modal, actionRow: addBtn ? addBtn.parentElement : null };
-  }
-
-  // Capture poster/title on card tap
+  // Capture thumbnail & clear previous streams BEFORE new 18+ video starts loading
   document.addEventListener("click", e => {
+    if(e.target.closest("#xb46-ap-dl-sheet, #xb48-ap-dl")) return;
+    const inRel = e.target.closest("#xb-ap-related");
     let n = e.target;
     for(let i = 0; i < 6 && n && n !== document.body; i++){
       const img = n.querySelector && n.querySelector("img");
       if(img && n.getBoundingClientRect().width < window.innerWidth * 0.65){
         const txt = (n.textContent || "").trim();
-        if(txt.includes("18+") || /\d{1,2}:\d{2}/.test(txt)){
-          const lines = txt.split(/\n+/).map(x => x.trim()).filter(x =>
-            x && x !== "18+" && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(x) && !/^★/.test(x) && !/views$/i.test(x)
-          );
-          if(lines[0]) apMeta.title = lines[0].slice(0, 75);
-          if(img.currentSrc || img.src) apMeta.poster = img.currentSrc || img.src;
+        if(inRel || txt.includes("18+") || /\d{1,2}:\d{2}/.test(txt)){
+          apPoster = img.currentSrc || img.src || "";
+          if(window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
           break;
         }
       }
       n = n.parentElement;
     }
   }, true);
-  function getApTitle(modal){
-    if(modal){
-      const cands = modal.querySelectorAll("h1, h2, h3, h4, div");
-      for(const el of cands){
-        if(el.children.length > 0 || el.closest("button")) continue;
-        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-        if(t.length < 4 || t.length > 110) continue;
-        if(/^(For you|Share|18\+ Erotic|\+ Add|↓ Download|Filter)/i.test(t)) continue;
-        const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
-        if(fs >= 15) return t.slice(0, 75);
-      }
-    }
-    return apMeta.title || "18+ Video";
+
+  function getApTitle(){
+    const el = document.getElementById("xb-ap-fulltitle");
+    const t = el ? (el.textContent || "").trim() : "";
+    return (t || "18+ Video").slice(0, 75);
   }
 
-  function collectApStreams(modal){
+  function collectApStreams(){
     const out = [], seen = new Set();
-    if(modal){
-      modal.querySelectorAll("video, video source").forEach(el => {
+    const m = getAdultModal();
+    if(m){
+      m.querySelectorAll("video, video source").forEach(el => {
         const u = el.currentSrc || el.src || "";
         if(u && u.startsWith("http") && !seen.has(u)){
           seen.add(u);
@@ -4142,130 +4094,86 @@ body.land-mode #xb46-ap-dl-btn{display:none !important}
     return out;
   }
 
-  function qualityLabel(st, idx){
+  function qLabel(st, idx){
     const m = String(st.url || "").match(/(2160|1440|1080|720|480|360|240)p/i);
-    const q = m ? m[0].toUpperCase() : "HD";
     const tp = /hls/i.test(st.type) || /\.m3u8/i.test(st.url) ? "HLS" : (/dash/i.test(st.type) || /\.mpd/i.test(st.url) ? "DASH" : "MP4");
-    return `${tp} • ${q} (Stream ${idx + 1})`;
+    return `${tp} • ${m ? m[0].toUpperCase() : "HD"} (Stream ${idx + 1})`;
   }
 
-  function closeApDlSheet(){
+  function closeSheet(){
     const sh = document.getElementById("xb46-ap-dl-sheet");
     if(sh) sh.classList.remove("open");
   }
 
-  function startApDownload(idx){
+  function startDl(idx){
     const st = cachedStreams[idx];
     if(!st || !window.XboxDL){ if(window.xbToast) xbToast("Downloader ready nahi hai"); return; }
-    const ctx = findAdultPlayerCtx();
-    const title = getApTitle(ctx && ctx.modal);
-    const poster = apMeta.poster || "";
-    const hdrStr = JSON.stringify(st.headers || {});
-    if(XboxDL.startDownloadWithPoster) XboxDL.startDownloadWithPoster(st.url, title, poster, hdrStr);
+    const title = getApTitle(), hdrStr = JSON.stringify(st.headers || {});
+    if(XboxDL.startDownloadWithPoster) XboxDL.startDownloadWithPoster(st.url, title, apPoster, hdrStr);
     else if(XboxDL.startDownloadJson) XboxDL.startDownloadJson(st.url, title, hdrStr);
     else XboxDL.startDownload(st.url, title, "", "");
-    closeApDlSheet();
+    closeSheet();
     if(window.xbToast) xbToast("Downloading: " + title);
   }
 
-  function openApDlSheet(){
-    const ctx = findAdultPlayerCtx();
+  window.xbOpenAdultDownload = function(){
     let sh = document.getElementById("xb46-ap-dl-sheet");
     if(!sh){
-      sh = document.createElement("div");
-      sh.id = "xb46-ap-dl-sheet";
-      sh.addEventListener("click", e => { if(e.target === sh) closeApDlSheet(); });
+      sh = document.createElement("div"); sh.id = "xb46-ap-dl-sheet";
+      sh.addEventListener("click", e => { if(e.target === sh) closeSheet(); });
       document.body.appendChild(sh);
     }
-    cachedStreams = collectApStreams(ctx && ctx.modal);
-    const title = getApTitle(ctx && ctx.modal);
+    cachedStreams = collectApStreams();
+    const title = getApTitle();
     const listHtml = cachedStreams.length
       ? cachedStreams.map((st, i) =>
-          `<div class="xb46-st-row" data-si="${i}"><div class="xb46-st-l"><div class="xb46-st-t">${esc(qualityLabel(st, i))}</div><div class="xb46-st-u">${esc(st.url)}</div></div><button type="button" class="xb46-st-b" data-si="${i}">↓ Save</button></div>`
+          `<div class="xb46-st-row" data-si="${i}"><div class="xb46-st-l"><div class="xb46-st-t">${esc(qLabel(st, i))}</div><div class="xb46-st-u">${esc(st.url)}</div></div><button type="button" class="xb46-st-b" data-si="${i}">↓ Save</button></div>`
         ).join("")
-      : `<div class="xb46-empty">Abhi stream detect nahi hui.<br>Upar video par <b>▶ Play</b> dabakar <b>2–3 second chalne dein</b>, phir <b>Refresh Streams</b> dabaye.</div>`;
+      : `<div class="xb46-empty">Abhi stream detect nahi hui.<br>Video par <b>▶ Play</b> dabakar <b>2–3 second chalne dein</b>, phir <b>Refresh Streams</b> dabaye.</div>`;
 
     sh.innerHTML =
       `<div class="xb46-card">` +
         `<div class="xb46-hdr"><div class="xb46-ttl">⬇ Download 18+ Video</div><button type="button" class="xb46-x" id="xb46-x">✕</button></div>` +
-        `<div class="xb46-meta">${apMeta.poster ? `<img src="${esc(apMeta.poster)}" alt="">` : ""}<div class="xb46-mname">${esc(title)}</div></div>` +
+        `<div class="xb46-meta">${apPoster ? `<img src="${esc(apPoster)}" alt="">` : ""}<div class="xb46-mname">${esc(title)}</div></div>` +
         listHtml +
         `<div class="xb46-foot"><button type="button" class="xb46-fbtn prim" id="xb46-ref">↻ Refresh Streams</button><button type="button" class="xb46-fbtn" id="xb46-go-dl">📂 Downloads</button></div>` +
       `</div>`;
 
-    sh.querySelector("#xb46-x").onclick = closeApDlSheet;
-    sh.querySelector("#xb46-ref").onclick = openApDlSheet;
+    sh.querySelector("#xb46-x").onclick = closeSheet;
+    sh.querySelector("#xb46-ref").onclick = window.xbOpenAdultDownload;
     sh.querySelector("#xb46-go-dl").onclick = () => {
-      closeApDlSheet();
-      if(ctx && ctx.modal){
-        const bk = ctx.modal.querySelector("button, [onclick]");
-        if(bk && (bk.textContent || "").trim().length <= 3) bk.click();
-        else ctx.modal.style.display = "none";
+      closeSheet();
+      const m = getAdultModal();
+      if(m){
+        const bk = m.querySelector(".xb-icon-btn, button");
+        if(bk) bk.click(); else m.style.display = "none";
       }
       if(typeof openTab === "function") openTab("downloads");
       else { const db = document.querySelector('[onclick*="downloads"]'); if(db) db.click(); }
     };
     sh.querySelectorAll("[data-si]").forEach(el => {
-      el.onclick = e => { e.stopPropagation(); startApDownload(parseInt(el.dataset.si, 10)); };
+      el.onclick = e => { e.stopPropagation(); startDl(parseInt(el.dataset.si, 10)); };
     });
     sh.classList.add("open");
-  }
+  };
 
-  function syncAdultDlUI(){
-    const ctx = findAdultPlayerCtx();
-    let fBtn = document.getElementById("xb46-ap-dl-btn");
-    if(!fBtn){
-      fBtn = document.createElement("button");
-      fBtn.id = "xb46-ap-dl-btn"; fBtn.type = "button";
-      fBtn.onclick = openApDlSheet;
-      document.body.appendChild(fBtn);
-    }
-    if(!ctx){
-      fBtn.classList.remove("show");
-      closeApDlSheet();
-      lastVideoSig = "";
-      return;
-    }
-
-    // Clear old streams when switching to a different video
-    const fr = ctx.modal.querySelector("iframe");
-    const sig = (fr && fr.src ? fr.src : "") + "|" + getApTitle(ctx.modal);
-    if(sig && sig !== lastVideoSig){
-      if(lastVideoSig && window.XboxDL && XboxDL.clearDetected) XboxDL.clearDetected();
-      lastVideoSig = sig;
-    }
-
-    const list = collectApStreams(ctx.modal);
-    const hasSt = list.length > 0;
-
-    // 1. Native inline button right next to "+ Add to My List" and "Share"
-    if(ctx.actionRow){
-      let iBtn = ctx.actionRow.querySelector("#xb47-inline-dl");
-      if(!iBtn){
-        iBtn = document.createElement("button");
-        iBtn.id = "xb47-inline-dl"; iBtn.type = "button";
-        iBtn.onclick = e => { e.stopPropagation(); openApDlSheet(); };
-        ctx.actionRow.appendChild(iBtn);
-      }
-      iBtn.classList.toggle("waiting", !hasSt);
-      iBtn.textContent = hasSt ? `↓ Download (${list.length})` : "↓ Download";
-    }
-
-    // 2. Floating bottom button (always on top)
-    fBtn.classList.add("show");
-    fBtn.classList.toggle("waiting", !hasSt);
-    fBtn.textContent = hasSt ? `↓ Download (${list.length})` : "↓ Download (Play first)";
+  function refreshDlBtn(){
+    const btn = document.getElementById("xb48-ap-dl");
+    if(!btn) return;
+    if(!isAdultOpen()){ closeSheet(); return; }
+    const n = collectApStreams().length;
+    btn.classList.toggle("ready", n > 0);
+    btn.textContent = n > 0 ? `↓ Download (${n})` : "↓ Download";
   }
 
   const prevDet = window._onStreamDetected;
   window._onStreamDetected = function(cnt){
     if(typeof prevDet === "function") try{ prevDet(cnt); }catch(e){}
-    syncAdultDlUI();
+    refreshDlBtn();
     const sh = document.getElementById("xb46-ap-dl-sheet");
-    if(sh && sh.classList.contains("open")) openApDlSheet();
+    if(sh && sh.classList.contains("open")) window.xbOpenAdultDownload();
   };
-
-  setInterval(syncAdultDlUI, 600);
+  setInterval(refreshDlBtn, 650);
 })();
 </script>
 <!-- XBOX_V46_END -->
