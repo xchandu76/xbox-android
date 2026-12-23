@@ -3064,4 +3064,507 @@ loadHome();
 
 
 
+<!-- XBOX_V40_START -->
+<style>
+/* 1. Top Solid Black Status-Bar Patti (Portrait Only) */
+#xb42-top-bar{position:fixed;top:0;left:0;right:0;height:max(38px,env(safe-area-inset-top));background:#000;z-index:99990;pointer-events:none}
+body.land-mode #xb42-top-bar{display:none !important}
+body:not(.land-mode) #modal{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important;background:#000 !important}
+body:not(.land-mode) #p-box{position:sticky !important;top:0 !important;z-index:65 !important;background:#000 !important}
+body:not(.land-mode) #page-home,body:not(.land-mode) #page-downloads,body:not(.land-mode) #page-me,body:not(.land-mode) #page-live{padding-top:max(38px,env(safe-area-inset-top)) !important;box-sizing:border-box !important}
+
+/* 2. Server Chips Wrap + Upcoming Banner + Switch Server */
+#srv-chips{display:flex !important;flex-wrap:wrap !important;gap:8px !important;overflow-x:visible !important;padding-bottom:4px !important}
+#srv-chips .chip{flex:0 0 auto !important;margin:0 !important}
+#xb40-unrel-bar{display:none;background:#2a1f0b;border:1px solid #f59e0b;color:#fde68a;font-size:12px;font-weight:700;padding:8px 12px;margin:8px 12px 2px;border-radius:10px;line-height:1.35}
+#xb40-unrel-bar.show{display:block}
+#xb40-next-srv{position:absolute;top:10px;right:10px;z-index:85;background:rgba(15,17,21,.88);border:1px solid #00E676;color:#00E676;font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:18px;cursor:pointer;backdrop-filter:blur(4px)}
+body.land-mode #xb40-next-srv{display:none !important}
+
+/* 3. Dedicated Coming Soon (Upcoming) Category on Home */
+#xb42-coming-sec{padding:10px 0 14px;margin:6px 0}
+.xb42-cs-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px}
+.xb42-cs-title{font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:6px}
+.xb42-cs-tabs{display:flex;gap:6px}
+.xb42-cs-tab{border:1px solid #283144;background:#141821;color:#cbd5e1;font-size:11px;font-weight:700;padding:4px 10px;border-radius:14px;cursor:pointer}
+.xb42-cs-tab.active{background:#00E676;color:#07110d;border-color:#00E676}
+.xb42-cs-row{display:flex;gap:10px;overflow-x:auto;padding:0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.xb42-cs-row::-webkit-scrollbar{display:none}
+.xb42-cs-card{flex:0 0 108px;width:108px;cursor:pointer}
+.xb42-cs-pwrap{position:relative;width:108px;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#161a24}
+.xb42-cs-pwrap img{width:100%;height:100%;object-fit:cover;display:block}
+.xb42-cs-date{position:absolute;top:5px;left:5px;background:rgba(10,13,20,.88);border:1px solid rgba(251,191,36,.55);color:#fde68a;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px}
+.xb42-cs-type{position:absolute;bottom:5px;right:5px;background:rgba(0,0,0,.78);color:#00E676;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px}
+.xb42-cs-name{margin-top:5px;font-size:11.5px;font-weight:700;color:#f1f5f9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+
+/* 4. Smart For You Cards & Load More Button */
+.xb42-fy-card{display:flex;flex-direction:column;cursor:pointer;min-width:0}
+.xb42-fy-pwrap{position:relative;width:100%;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#161a24;flex-shrink:0}
+.xb42-fy-pwrap img{width:100%;height:100%;object-fit:cover;display:block}
+.xb42-fy-tag{position:absolute;top:5px;right:5px;background:rgba(10,13,20,.82);color:#fff;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px}
+.xb42-fy-rate{position:absolute;bottom:5px;right:5px;background:rgba(10,13,20,.84);color:#fbbf24;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px}
+.xb42-fy-name{margin-top:5px;font-size:11.5px;font-weight:700;color:#f1f5f9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.26;word-break:break-word}
+#xb42-fy-more-wrap{grid-column:1 / -1;display:flex;justify-content:center;padding:12px 0 6px}
+#xb42-fy-more{border:1px solid #00E676;background:#141821;color:#00E676;font-size:12.5px;font-weight:800;padding:9px 22px;border-radius:20px;cursor:pointer}
+</style>
+<script>
+(function(){
+  const TMDB_KEY = "4f298a53e552283bee957836a529baec";
+  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+  // Exact local today date (YYYY-MM-DD): Released / in-cinema movies (<= TODAY) are NEVER touched!
+  function getTodayIso(offsetDays){
+    const d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+  const TODAY = getTodayIso(0);
+  const TOMORROW = getTodayIso(1);
+  const CUR_YEAR = parseInt(TODAY.slice(0, 4), 10);
+
+  // Inject solid black status-bar patti
+  function ensureTopBlackBar(){
+    if(!document.getElementById("xb42-top-bar")){
+      const b = document.createElement("div");
+      b.id = "xb42-top-bar";
+      document.body.appendChild(b);
+    }
+  }
+  ensureTopBlackBar();
+
+  const futureMovieIds = new Set();
+  const futureTvIds = new Set();
+  const upcomingMovies = [];
+  const upcomingTv = [];
+  let releasedMoviesPool = [];
+  let releasedTvPool = [];
+  let comingTab = "all";
+  let homeCleaned = false;
+  let initPromise = null;
+
+  function isFutureRelease(it){
+    if(!it) return false;
+    const tp = (it.type || it.media_type || "").toLowerCase();
+    const id = String(it.tmdb_id || it.id || "").replace(/^tmdb_/, "");
+    const rd = String(it.release_date || it.first_air_date || "").slice(0, 10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(rd)) return rd > TODAY;
+    if(tp === "tv" && id && futureTvIds.has(id)) return true;
+    if(tp !== "tv" && id && futureMovieIds.has(id)) return true;
+    const yr = parseInt(String(it.year || ""), 10);
+    if(yr && yr > CUR_YEAR) return true;
+    return false;
+  }
+
+  function toItemObj(m, tp, fullPoster){
+    const isTv = tp === "tv";
+    const p = m.poster_path || "";
+    const b = m.backdrop_path || p;
+    const fp = p ? "https://image.tmdb.org/t/p/w342" + p : "";
+    const fb = b ? "https://image.tmdb.org/t/p/w780" + b : fp;
+    const rd = (isTv ? m.first_air_date : m.release_date) || "";
+    const ttl = (isTv ? (m.name || m.title) : (m.title || m.name)) || "Untitled";
+    return {
+      id: m.id, tmdb_id: m.id, type: tp, media_type: tp,
+      title: ttl, name: ttl,
+      poster: fullPoster ? fp : p, poster_path: p,
+      backdrop: fullPoster ? fb : b, backdrop_path: b, img: fp,
+      rating: m.vote_average ? Number(m.vote_average).toFixed(1) : "7.0",
+      vote_average: m.vote_average || 7.0,
+      year: rd.slice(0, 4), release_date: rd, first_air_date: rd,
+      overview: m.overview || "",
+      genre_ids: m.genre_ids || [],
+      original_language: m.original_language || ""
+    };
+  }
+
+  function fmtShortDate(rd){
+    if(!rd || rd.length < 7) return "Soon";
+    const ms = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const p = rd.split("-");
+    const mi = parseInt(p[1], 10) - 1;
+    if(p.length >= 3 && ms[mi]) return parseInt(p[2], 10) + " " + ms[mi] + " " + p[0].slice(2);
+    return p[0];
+  }
+
+  function loadUpcomingAndPools(){
+    if(initPromise) return initPromise;
+    const mk = p => "https://api.themoviedb.org/3" + p + "&api_key=" + TMDB_KEY + "&include_adult=false";
+    const urls = [
+      mk("/discover/movie?primary_release_date.gte=" + TOMORROW + "&sort_by=popularity.desc&page=1"),
+      mk("/discover/movie?primary_release_date.gte=" + TOMORROW + "&sort_by=popularity.desc&page=2"),
+      mk("/discover/tv?first_air_date.gte=" + TOMORROW + "&sort_by=popularity.desc&page=1"),
+      mk("/discover/movie?primary_release_date.lte=" + TODAY + "&vote_count.gte=50&sort_by=popularity.desc&page=1"),
+      mk("/discover/tv?first_air_date.lte=" + TODAY + "&vote_count.gte=50&sort_by=popularity.desc&page=1")
+    ];
+    initPromise = Promise.allSettled(urls.map(u => fetch(u).then(r => r.json()))).then(res => {
+      const seenM = new Set(), seenT = new Set();
+      [0, 1].forEach(i => {
+        const arr = res[i].status === "fulfilled" && res[i].value ? (res[i].value.results || []) : [];
+        arr.forEach(m => {
+          if(!m || !m.id) return;
+          const rd = String(m.release_date || "").slice(0, 10);
+          if(rd && rd <= TODAY) return;
+          futureMovieIds.add(String(m.id));
+          if(m.poster_path && !seenM.has(m.id)){ seenM.add(m.id); upcomingMovies.push(toItemObj(m, "movie", true)); }
+        });
+      });
+      const tvArr = res[2].status === "fulfilled" && res[2].value ? (res[2].value.results || []) : [];
+      tvArr.forEach(t => {
+        if(!t || !t.id) return;
+        const rd = String(t.first_air_date || "").slice(0, 10);
+        if(rd && rd <= TODAY) return;
+        futureTvIds.add(String(t.id));
+        if(t.poster_path && !seenT.has(t.id)){ seenT.add(t.id); upcomingTv.push(toItemObj(t, "tv", true)); }
+      });
+      const relM = res[3].status === "fulfilled" && res[3].value ? (res[3].value.results || []) : [];
+      releasedMoviesPool = relM.filter(m => m && m.id && m.poster_path && (!m.release_date || m.release_date <= TODAY));
+      const relT = res[4].status === "fulfilled" && res[4].value ? (res[4].value.results || []) : [];
+      releasedTvPool = relT.filter(t => t && t.id && t.poster_path && (!t.first_air_date || t.first_air_date <= TODAY));
+    }).catch(() => {});
+    return initPromise;
+  }
+
+  function renderComingSoonSection(){
+    const home = document.getElementById("page-home");
+    if(!home) return;
+    let list = [];
+    if(comingTab === "movie") list = upcomingMovies;
+    else if(comingTab === "tv") list = upcomingTv;
+    else {
+      const max = Math.max(upcomingMovies.length, upcomingTv.length);
+      for(let i = 0; i < max; i++){
+        if(upcomingMovies[i]) list.push(upcomingMovies[i]);
+        if(upcomingTv[i]) list.push(upcomingTv[i]);
+      }
+    }
+    if(!list.length) return;
+
+    let sec = document.getElementById("xb42-coming-sec");
+    if(!sec){
+      sec = document.createElement("div");
+      sec.id = "xb42-coming-sec";
+      const disc = document.getElementById("xb27-wrap") || document.querySelector("[id*='xb27']");
+      if(disc && disc.parentElement === home) home.insertBefore(sec, disc);
+      else home.appendChild(sec);
+    }
+
+    sec.innerHTML =
+      `<div class="xb42-cs-hdr">` +
+        `<div class="xb42-cs-title">🎬 Coming Soon</div>` +
+        `<div class="xb42-cs-tabs">` +
+          `<button type="button" class="xb42-cs-tab ${comingTab === "all" ? "active" : ""}" data-ct="all">All</button>` +
+          `<button type="button" class="xb42-cs-tab ${comingTab === "movie" ? "active" : ""}" data-ct="movie">Movies</button>` +
+          `<button type="button" class="xb42-cs-tab ${comingTab === "tv" ? "active" : ""}" data-ct="tv">Series</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="xb42-cs-row">` +
+        list.slice(0, 30).map(it => {
+          const enc = encodeURIComponent(JSON.stringify(it));
+          return `<div class="xb42-cs-card" onclick="openItem('${enc}')">` +
+            `<div class="xb42-cs-pwrap">` +
+              `<img src="${esc(it.img || it.poster)}" loading="lazy" alt="">` +
+              `<span class="xb42-cs-date">${esc(fmtShortDate(it.release_date))}</span>` +
+              `<span class="xb42-cs-type">${it.type === "tv" ? "TV" : "SOON"}</span>` +
+            `</div>` +
+            `<div class="xb42-cs-name">${esc(it.title)}</div>` +
+          `</div>`;
+        }).join("") +
+      `</div>`;
+
+    sec.querySelectorAll(".xb42-cs-tab").forEach(btn => {
+      btn.onclick = () => { comingTab = btn.dataset.ct || "all"; renderComingSoonSection(); };
+    });
+  }
+
+  async function separateUpcomingFromHome(){
+    if(homeCleaned) return;
+    if(typeof homeData === "undefined" || !homeData || !Array.isArray(homeData.rows) || !homeData.rows.length) return;
+    await loadUpcomingAndPools();
+
+    let samplePoster = "";
+    for(const r of homeData.rows){
+      for(const it of (r.items || [])){ if(it && it.poster){ samplePoster = String(it.poster); break; } }
+      if(samplePoster) break;
+    }
+    const useFull = !samplePoster || samplePoster.startsWith("http");
+    let mIdx = 0, tIdx = 0, changed = false;
+
+    homeData.rows.forEach(r => {
+      if(!r || !Array.isArray(r.items)) return;
+      const before = r.items.length;
+      const kept = [];
+      r.items.forEach(it => {
+        if(isFutureRelease(it)){
+          // Move strictly future item into Coming Soon list if not already present
+          const tp = (it.type || it.media_type || "movie").toLowerCase() === "tv" ? "tv" : "movie";
+          const arr = tp === "tv" ? upcomingTv : upcomingMovies;
+          const sid = String(it.tmdb_id || it.id || "");
+          if(sid && !arr.some(x => String(x.id) === sid)){
+            const fp = String(it.poster || it.img || "").startsWith("http")
+              ? (it.poster || it.img)
+              : (it.poster_path ? "https://image.tmdb.org/t/p/w342" + it.poster_path : "");
+            if(fp) arr.unshift(Object.assign({}, it, { type: tp, media_type: tp, img: fp, poster: fp }));
+          }
+        } else {
+          kept.push(it);
+        }
+      });
+      if(kept.length !== before){
+        changed = true;
+        const isTvRow = /series|tv|show|anime|drama/i.test(r.title || "") && !/movie/i.test(r.title || "");
+        const pool = isTvRow ? releasedTvPool : releasedMoviesPool;
+        const used = new Set(kept.map(x => String(x.tmdb_id || x.id || "")));
+        while(kept.length < Math.min(before, 12)){
+          const idx = isTvRow ? tIdx++ : mIdx++;
+          if(idx >= pool.length) break;
+          const cand = pool[idx];
+          if(used.has(String(cand.id))) continue;
+          used.add(String(cand.id));
+          kept.push(toItemObj(cand, isTvRow ? "tv" : "movie", useFull));
+        }
+        r.items = kept;
+      }
+    });
+
+    homeCleaned = true;
+    if(changed){ try{ if(typeof renderHome === "function") renderHome(); }catch(e){} }
+    renderComingSoonSection();
+  }
+  // 5. Smart Same-Type "For You" Suggestions Engine (30+ Initial + Load More Pagination)
+  let fyState = { key: "", type: "movie", id: "", genres: "", lang: "", page: 1, items: [], seen: new Set(), loading: false };
+
+  function findForYouGrid(){
+    const modal = document.getElementById("modal");
+    if(!modal) return null;
+    const direct = modal.querySelector("#for-you, #d-foryou, #fy-grid, #d-rel, #rel-grid, .fy-grid, .xb35-fy-grid");
+    if(direct) return direct;
+    return Array.from(modal.querySelectorAll("div")).find(d => {
+      if(d.id === "p-box" || d.closest("#p-box") || d.children.length < 2) return false;
+      let ic = 0;
+      for(const ch of d.children){ if(ch.querySelector && ch.querySelector("img")) ic++; }
+      return ic >= 2 && ic >= d.children.length - 1;
+    }) || null;
+  }
+
+  function renderSmartForYouGrid(){
+    const g = findForYouGrid();
+    if(!g || !fyState.items.length) return;
+    g.classList.add("xb35-fy-grid");
+    const isTv = fyState.type === "tv";
+    g.innerHTML = fyState.items.map(it => {
+      const enc = encodeURIComponent(JSON.stringify(it));
+      const badge = it.type === "tv" ? "TV" : "HD";
+      return `<div class="xb42-fy-card" onclick="openItem('${enc}')">` +
+        `<div class="xb42-fy-pwrap" data-xb35-pwrap="1">` +
+          `<img src="${esc(it.img || it.poster)}" loading="lazy" alt="">` +
+          `<span class="xb42-fy-tag">${badge}</span>` +
+          `<span class="xb42-fy-rate">★ ${esc(it.rating)}</span>` +
+        `</div>` +
+        `<div class="xb42-fy-name" data-xb35-ttl="1">${esc(it.title)}</div>` +
+      `</div>`;
+    }).join("") +
+    `<div id="xb42-fy-more-wrap"><button type="button" id="xb42-fy-more">${fyState.loading ? "Loading..." : "+ Load More " + (isTv ? "Series" : "Movies")}</button></div>`;
+
+    const mb = g.querySelector("#xb42-fy-more");
+    if(mb) mb.onclick = () => loadMoreForYou();
+  }
+
+  function addUniqueCandidates(arr, tp, selfId){
+    let added = 0;
+    (arr || []).forEach(raw => {
+      if(!raw || !raw.id || !raw.poster_path) return;
+      const sid = String(raw.id);
+      if(sid === String(selfId) || fyState.seen.has(sid)) return;
+      const rd = String((tp === "tv" ? raw.first_air_date : raw.release_date) || "").slice(0, 10);
+      if(!rd || rd > TODAY) return;
+      fyState.seen.add(sid);
+      fyState.items.push(toItemObj(raw, tp, true));
+      added++;
+    });
+    return added;
+  }
+
+  async function resolveCurrentMeta(item){
+    let id = String(item.tmdb_id || item.id || "").replace(/^tmdb_/, "");
+    let tp = (item.type || item.media_type || "").toLowerCase() === "tv" ? "tv" : "movie";
+    if(/^\d+$/.test(id)) return { id, tp };
+    const q = String(item.title || item.name || "").replace(/\bS\d+E\d+\b/ig, "").replace(/[_.-]+/g, " ").trim();
+    if(q.length < 2) return null;
+    try{
+      const r = await fetch("https://api.themoviedb.org/3/search/multi?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q));
+      const d = await r.json();
+      const hit = (d && d.results || []).find(x => x && (x.media_type === "movie" || x.media_type === "tv") && x.id);
+      if(hit) return { id: String(hit.id), tp: hit.media_type };
+    }catch(e){}
+    return null;
+  }
+
+  async function loadSmartForYou(item){
+    if(!item) return;
+    const key = String(item.tmdb_id || item.id || item.title || item.name || "");
+    if(!key) return;
+    if(fyState.key === key && fyState.items.length >= 18){
+      renderSmartForYouGrid();
+      return;
+    }
+
+    fyState = { key, type: "movie", id: "", genres: "", lang: "", page: 1, items: [], seen: new Set(), loading: true };
+    const resolved = await resolveCurrentMeta(item);
+    if(fyState.key !== key) return;
+    if(!resolved){ fyState.loading = false; return; }
+
+    const { id, tp } = resolved;
+    fyState.id = id;
+    fyState.type = tp;
+    const dateKey = tp === "tv" ? "first_air_date.lte" : "primary_release_date.lte";
+    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
+
+    try{
+      const [detR, rec1R, sim1R, rec2R, sim2R] = await Promise.allSettled([
+        fetch(mk("/" + tp + "/" + id)).then(r => r.json()),
+        fetch(mk("/" + tp + "/" + id + "/recommendations?page=1")).then(r => r.json()),
+        fetch(mk("/" + tp + "/" + id + "/similar?page=1")).then(r => r.json()),
+        fetch(mk("/" + tp + "/" + id + "/recommendations?page=2")).then(r => r.json()),
+        fetch(mk("/" + tp + "/" + id + "/similar?page=2")).then(r => r.json())
+      ]);
+      if(fyState.key !== key) return;
+
+      const det = detR.status === "fulfilled" ? detR.value : null;
+      const gIds = det && Array.isArray(det.genres) ? det.genres.slice(0, 2).map(g => g.id) : [];
+      fyState.genres = gIds.join(",");
+      fyState.lang = (det && det.original_language) || "";
+
+      [rec1R, sim1R, rec2R, sim2R].forEach(r => {
+        if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, id);
+      });
+
+      // Top up with same-genre + same-language discover so list always has 30+ matching titles
+      if(fyState.items.length < 30){
+        const discUrls = [];
+        if(fyState.genres && fyState.lang){
+          discUrls.push(mk(`/discover/${tp}?with_genres=${fyState.genres}&with_original_language=${fyState.lang}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=1`));
+        }
+        if(fyState.genres){
+          discUrls.push(mk(`/discover/${tp}?with_genres=${fyState.genres}&${dateKey}=${TODAY}&sort_by=popularity.desc&page=1`));
+        }
+        discUrls.push(mk(`/discover/${tp}?${dateKey}=${TODAY}&vote_count.gte=40&sort_by=popularity.desc&page=1`));
+        const dRes = await Promise.allSettled(discUrls.map(u => fetch(u).then(r => r.json())));
+        if(fyState.key !== key) return;
+        dRes.forEach(r => {
+          if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, id);
+        });
+      }
+      fyState.page = 2;
+    }catch(e){}
+
+    fyState.loading = false;
+    renderSmartForYouGrid();
+  }
+
+  async function loadMoreForYou(){
+    if(fyState.loading || !fyState.id) return;
+    fyState.loading = true;
+    renderSmartForYouGrid();
+
+    const tp = fyState.type;
+    const nextPg = fyState.page + 1;
+    const dateKey = tp === "tv" ? "first_air_date.lte" : "primary_release_date.lte";
+    const mk = path => "https://api.themoviedb.org/3" + path + (path.includes("?") ? "&" : "?") + "api_key=" + TMDB_KEY + "&include_adult=false";
+    const reqs = [
+      fetch(mk(`/${tp}/${fyState.id}/similar?page=${nextPg}`)).then(r => r.json()),
+      fetch(mk(`/discover/${tp}?${fyState.genres ? "with_genres=" + fyState.genres + "&" : ""}${dateKey}=${TODAY}&sort_by=popularity.desc&page=${nextPg}`)).then(r => r.json())
+    ];
+    try{
+      const res = await Promise.allSettled(reqs);
+      res.forEach(r => {
+        if(r.status === "fulfilled" && r.value) addUniqueCandidates(r.value.results, tp, fyState.id);
+      });
+      fyState.page = nextPg;
+    }catch(e){}
+
+    fyState.loading = false;
+    renderSmartForYouGrid();
+  }
+
+  // Keep smart For You synced when opening online OR offline items
+  if(typeof window.renderForYou === "function" && !window.renderForYou._xb42Wrapped){
+    const origFy = window.renderForYou;
+    window.renderForYou = function(){
+      const r = origFy.apply(this, arguments);
+      if(typeof cur !== "undefined" && cur) setTimeout(() => loadSmartForYou(cur), 60);
+      return r;
+    };
+    window.renderForYou._xb42Wrapped = true;
+  }
+
+  function updateUpcomingBanner(){
+    const modal = document.getElementById("modal");
+    if(!modal || getComputedStyle(modal).display === "none") return;
+    let bar = document.getElementById("xb40-unrel-bar");
+    const pBox = document.getElementById("p-box");
+    if(!bar && pBox && pBox.parentElement){
+      bar = document.createElement("div");
+      bar.id = "xb40-unrel-bar";
+      pBox.parentElement.insertBefore(bar, pBox.nextSibling);
+    }
+    if(!bar) return;
+    const isUnrel = (typeof cur !== "undefined" && cur && !String(cur.url || "").startsWith("file://") && isFutureRelease(cur));
+    if(isUnrel){
+      const rd = cur.release_date || cur.first_air_date || cur.year || "Upcoming";
+      bar.textContent = "Coming Soon (" + rd + ") — Cinema/OTT par release hone ke baad play hoga.";
+      bar.classList.add("show");
+    } else {
+      bar.classList.remove("show");
+    }
+  }
+
+  function ensureSwitchServerBtn(){
+    const pBox = document.getElementById("p-box");
+    if(!pBox) return;
+    const hasIframe = !!pBox.querySelector("iframe");
+    let btn = document.getElementById("xb40-next-srv");
+    if(!hasIframe){ if(btn) btn.remove(); return; }
+    if(!btn || !pBox.contains(btn)){
+      btn = document.createElement("button");
+      btn.id = "xb40-next-srv"; btn.type = "button";
+      btn.textContent = "Switch Server ↻";
+      btn.onclick = e => {
+        e.preventDefault(); e.stopPropagation();
+        const chips = Array.from(document.querySelectorAll("#srv-chips .chip"));
+        if(!chips.length) return;
+        const curIdx = chips.findIndex(c => c.classList.contains("active"));
+        const nextBtn = chips[(curIdx + 1) % chips.length];
+        if(nextBtn){ nextBtn.click(); if(window.xbToast) xbToast("Switching to " + (nextBtn.textContent || "Next Server")); }
+      };
+      pBox.appendChild(btn);
+    }
+  }
+
+  loadUpcomingAndPools().then(() => { separateUpcomingFromHome(); renderComingSoonSection(); });
+
+  let lastCurKey = "";
+  setInterval(() => {
+    ensureTopBlackBar();
+    if(!homeCleaned) separateUpcomingFromHome();
+    if(!document.getElementById("xb42-coming-sec") && (upcomingMovies.length || upcomingTv.length)) renderComingSoonSection();
+    updateUpcomingBanner();
+    ensureSwitchServerBtn();
+
+    const modal = document.getElementById("modal");
+    if(modal && getComputedStyle(modal).display !== "none" && typeof cur !== "undefined" && cur){
+      const ck = String(cur.tmdb_id || cur.id || cur.title || cur.name || "");
+      if(ck && ck !== lastCurKey){
+        lastCurKey = ck;
+        loadSmartForYou(cur);
+      } else if(fyState.key === ck && fyState.items.length){
+        const g = findForYouGrid();
+        if(g && !g.querySelector(".xb42-fy-card")) renderSmartForYouGrid();
+      }
+    } else {
+      lastCurKey = "";
+    }
+  }, 650);
+})();
+</script>
+<!-- XBOX_V40_END -->
+
 </body></html>
