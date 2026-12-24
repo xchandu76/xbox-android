@@ -4178,4 +4178,123 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V46_END -->
 
+<!-- XBOX_V50_START -->
+<style>
+.xb50-act-row{display:flex !important;flex-wrap:nowrap !important;gap:7px !important;overflow-x:auto !important;scrollbar-width:none !important;padding-right:16px !important;box-sizing:border-box !important}
+.xb50-act-row::-webkit-scrollbar{display:none !important}
+.xb50-act-row > button, .xb50-act-row > div{flex:0 0 auto !important;white-space:nowrap !important;padding:7px 11px !important;font-size:12px !important}
+</style>
+<script>
+(function(){
+  const TODAY = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  // 1. Filter obscure low-vote movies & daily soaps from TMDB Discover feeds (Coming Soon untouched)
+  if(typeof window.fetch === "function" && !window.fetch._xb50Wrapped){
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      try{
+        if(typeof input === "string" && input.includes("api.themoviedb.org/3/discover/")){
+          const mGte = input.match(/(?:primary_release_date|first_air_date)\.gte=(\d{4}-\d{2}-\d{2})/);
+          const isFutureQ = !!(mGte && mGte[1] > TODAY);
+          if(!isFutureQ){
+            let u = input;
+            const isIndian = /with_origin_country=IN|with_original_language=(hi|ta|te|ml|kn)/i.test(u);
+            if(!u.includes("vote_count.gte=")) u += "&vote_count.gte=" + (isIndian ? "15" : "40");
+            if(u.includes("/discover/tv") && !u.includes("without_genres=")) u += "&without_genres=10766,10767,10763";
+            input = u;
+          }
+        }
+      }catch(e){}
+      return origFetch(input, init);
+    };
+    window.fetch._xb50Wrapped = true;
+  }
+
+  // 2. Smart Auto-Switch Server if active embed fails to produce any stream in 6.5s
+  let curKey = "", lastSrc = "", autoHops = 0, manualOverride = false, hopTimer = null;
+
+  document.addEventListener("click", e => {
+    if(!e.isTrusted) return;
+    if(e.target.closest("#srv-chips .chip, #xb40-next-srv")){
+      manualOverride = true;
+      clearTimeout(hopTimer);
+      const ch = e.target.closest("#srv-chips .chip");
+      if(ch) setTimeout(() => { try{ ch.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }catch(err){} }, 80);
+    }
+  }, true);
+
+  function hasDetectedStream(){
+    try{
+      if(!window.XboxDL || !XboxDL.getDetectedStreams) return false;
+      const arr = JSON.parse(XboxDL.getDetectedStreams() || "[]");
+      return Array.isArray(arr) && arr.some(s => s && s.url && !s.url.includes("127.0.0.1") && !s.url.includes("localhost"));
+    }catch(e){ return false; }
+  }
+
+  function tickAutoFallback(){
+    const modal = document.getElementById("modal");
+    if(!modal || getComputedStyle(modal).display === "none"){
+      clearTimeout(hopTimer); curKey = ""; lastSrc = ""; autoHops = 0; manualOverride = false;
+      return;
+    }
+
+    // Polish: Fix empty year "| |" and action row clipping
+    modal.querySelectorAll("div, span, p").forEach(el => {
+      if(el.closest("#p-box") || el.children.length > 2) return;
+      if((el.textContent || "").includes("| |")){
+        el.innerHTML = el.innerHTML.replace(/\|\s*\|/g, "|");
+      }
+    });
+    const addBtn = Array.from(modal.querySelectorAll("button, div")).find(el =>
+      el.children.length === 0 && (el.textContent || "").trim() === "+ Add to list"
+    );
+    if(addBtn && addBtn.parentElement) addBtn.parentElement.classList.add("xb50-act-row");
+
+    const key = (typeof cur !== "undefined" && cur) ? String(cur.tmdb_id || cur.id || cur.title || cur.name || "") : "";
+    if(key && key !== curKey){
+      clearTimeout(hopTimer);
+      curKey = key; lastSrc = ""; autoHops = 0; manualOverride = false;
+    }
+
+    const pBox = document.getElementById("p-box");
+    const fr = pBox && pBox.querySelector("iframe");
+    const vid = pBox && pBox.querySelector("video");
+    const unrel = document.getElementById("xb40-unrel-bar");
+    if(!fr || vid || manualOverride || (unrel && unrel.classList.contains("show"))){
+      clearTimeout(hopTimer);
+      return;
+    }
+
+    const src = fr.src || "";
+    if(src.startsWith("http") && src !== lastSrc){
+      lastSrc = src;
+      clearTimeout(hopTimer);
+      if(autoHops >= 2) return;
+      const snapKey = curKey, snapSrc = src;
+      hopTimer = setTimeout(() => {
+        if(manualOverride || curKey !== snapKey) return;
+        const m = document.getElementById("modal");
+        const pb = document.getElementById("p-box");
+        const f = pb && pb.querySelector("iframe");
+        if(!m || getComputedStyle(m).display === "none" || !f || pb.querySelector("video")) return;
+        if((f.src || "") !== snapSrc || hasDetectedStream()) return;
+        const chips = Array.from(document.querySelectorAll("#srv-chips .chip"));
+        if(chips.length < 2) return;
+        const idx = chips.findIndex(c => c.classList.contains("active"));
+        const nextChip = chips[((idx >= 0 ? idx : 0) + 1) % chips.length];
+        if(nextChip){
+          autoHops += 1;
+          nextChip.click();
+          try{ nextChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }catch(e){}
+          if(window.xbToast) xbToast("Auto-switching to " + (nextChip.textContent || "Next Server"));
+        }
+      }, 6500);
+    }
+  }
+
+  setInterval(tickAutoFallback, 700);
+})();
+</script>
+<!-- XBOX_V50_END -->
+
 </body></html>
