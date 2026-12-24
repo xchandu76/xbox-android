@@ -146,10 +146,32 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return true
+                val low = url.lowercase()
+                if (adHosts.any { low.contains(it) }) return true
                 if (url.startsWith("https://xbox.app") || url.startsWith("file:///") || url.contains("xbox-backend.onrender.com")) {
                     return false
                 }
+                if (!request.isForMainFrame && (low.startsWith("http://") || low.startsWith("https://"))) {
+                    return false
+                }
                 return true // Block external pop-up redirects
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                val u = request?.url?.toString() ?: ""
+                if (u.startsWith("http") && !u.contains("xbox.app") && !u.contains("127.0.0.1")) {
+                    val code = if (android.os.Build.VERSION.SDK_INT >= 23) error?.errorCode ?: -1 else -1
+                    val desc = if (android.os.Build.VERSION.SDK_INT >= 23) (error?.description?.toString() ?: "Blocked") else "Blocked"
+                    val safeDesc = desc.replace("'", "").replace("\"", "").take(60)
+                    view?.post {
+                        view.evaluateJavascript("window._onEmbedNetErr && window._onEmbedNetErr($code, '$safeDesc');", null)
+                    }
+                }
             }
         }
 

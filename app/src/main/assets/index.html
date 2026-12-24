@@ -4297,4 +4297,77 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V50_END -->
 
+<!-- XBOX_V51_START -->
+<style>
+#xb51-err-ov{
+  position:absolute;inset:0;z-index:84;background:#0a0c10;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:18px 24px;text-align:center;color:#e2e8f0;box-sizing:border-box;
+}
+#xb51-err-ov.show{display:flex}
+.xb51-et{font-size:14px;font-weight:800;color:#fff}
+.xb51-es{font-size:11.5px;color:#94a3b8;line-height:1.45;max-width:300px}
+.xb51-eb{margin-top:4px;border:1px solid #00E676;background:#141a24;color:#00E676;font-size:12px;font-weight:800;padding:7px 16px;border-radius:18px;cursor:pointer}
+</style>
+<script>
+(function(){
+  function normSrv(txt){
+    const low = String(txt || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
+    if(low.startsWith("vidsrc cc")) return "vidsrccc";
+    if(low.startsWith("vidsrc me")) return "vidsrcme";
+    if(low.startsWith("2embed")) return "2embed";
+    return low;
+  }
+
+  function dedupeChips(){
+    const box = document.getElementById("srv-chips");
+    if(!box) return;
+    const seen = new Set();
+    Array.from(box.querySelectorAll(".chip")).forEach(ch => {
+      const k = normSrv(ch.textContent);
+      if(!k) return;
+      if(seen.has(k)) ch.remove();
+      else seen.add(k);
+    });
+  }
+
+  function hideErrOv(){
+    const ov = document.getElementById("xb51-err-ov");
+    if(ov) ov.classList.remove("show");
+  }
+
+  window._onEmbedNetErr = function(code, desc){
+    const pBox = document.getElementById("p-box");
+    if(!pBox || pBox.querySelector("video") || !pBox.querySelector("iframe")) return;
+    let ov = document.getElementById("xb51-err-ov");
+    if(!ov || !pBox.contains(ov)){
+      ov = document.createElement("div");
+      ov.id = "xb51-err-ov";
+      pBox.appendChild(ov);
+    }
+    ov.innerHTML =
+      `<div class="xb51-et">Server Blocked / Unreachable</div>` +
+      `<div class="xb51-es">${String(desc || "Network blocked").replace(/</g,"")} — Phone me Private DNS (<b>one.one.one.one</b>) ON karein ya next server try karein.</div>` +
+      `<button type="button" class="xb51-eb" id="xb51-next">Switch Server ↻</button>`;
+    ov.querySelector("#xb51-next").onclick = () => {
+      hideErrOv();
+      const btn = document.getElementById("xb40-next-srv");
+      if(btn) btn.click();
+    };
+    ov.classList.add("show");
+  };
+
+  document.addEventListener("click", e => {
+    if(e.target.closest("#srv-chips .chip, #xb40-next-srv")) hideErrOv();
+  }, true);
+
+  setInterval(() => {
+    dedupeChips();
+    const pBox = document.getElementById("p-box");
+    if(!pBox || pBox.querySelector("video")) hideErrOv();
+  }, 600);
+})();
+</script>
+<!-- XBOX_V51_END -->
+
 </body></html>
