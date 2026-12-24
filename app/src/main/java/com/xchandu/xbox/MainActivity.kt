@@ -131,6 +131,11 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
         }
 
+        android.webkit.CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
+
         webView.addJavascriptInterface(XboxBridge(), "XboxBridge")
         webView.addJavascriptInterface(XboxDownloader(this, webView), "XboxDL")
 
@@ -163,14 +168,19 @@ class MainActivity : AppCompatActivity() {
                 error: android.webkit.WebResourceError?
             ) {
                 super.onReceivedError(view, request, error)
-                val u = request?.url?.toString() ?: ""
-                if (u.startsWith("http") && !u.contains("xbox.app") && !u.contains("127.0.0.1")) {
-                    val code = if (android.os.Build.VERSION.SDK_INT >= 23) error?.errorCode ?: -1 else -1
-                    val desc = if (android.os.Build.VERSION.SDK_INT >= 23) (error?.description?.toString() ?: "Blocked") else "Blocked"
-                    val safeDesc = desc.replace("'", "").replace("\"", "").take(60)
-                    view?.post {
-                        view.evaluateJavascript("window._onEmbedNetErr && window._onEmbedNetErr($code, '$safeDesc');", null)
-                    }
+                val req = request ?: return
+                val u = req.url?.toString() ?: return
+                val low = u.lowercase()
+                if (!low.startsWith("http") || low.contains("xbox.app") || low.contains("127.0.0.1")) return
+                if (adHosts.any { low.contains(it) }) return
+                val dest = req.requestHeaders?.get("Sec-Fetch-Dest")?.lowercase() ?: ""
+                val isFrameDoc = req.isForMainFrame || dest == "iframe" || dest == "document"
+                if (!isFrameDoc) return
+                val code = if (android.os.Build.VERSION.SDK_INT >= 23) error?.errorCode ?: -1 else -1
+                val desc = if (android.os.Build.VERSION.SDK_INT >= 23) (error?.description?.toString() ?: "Blocked") else "Blocked"
+                val safeDesc = desc.replace("'", "").replace("\"", "").take(60)
+                view?.post {
+                    view.evaluateJavascript("window._onEmbedNetErr && window._onEmbedNetErr($code, '$safeDesc');", null)
                 }
             }
         }
