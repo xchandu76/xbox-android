@@ -581,6 +581,7 @@ loadHome();
   </div>
   <div id="xb-tmdb-pills" class="xb-pills">
     <div id="xbp-hindi" class="xb-pill" onclick="xbToggleHindiMode('hi')">🇮🇳 Hindi</div>
+    <div id="xbp-south" class="xb-pill" onclick="xbToggleHindiMode('south')">🎬 South Indian</div>
     <div id="xbp-hdub" class="xb-pill" onclick="xbToggleHindiMode('hdub')">🎧 Hindi Dubbed</div>
     <div id="xbp-genre" class="xb-pill" onclick="xbOpenPicker('genre')">Genre ⌄</div>
     <div id="xbp-country" class="xb-pill" onclick="xbOpenPicker('country')">Country ⌄</div>
@@ -726,9 +727,10 @@ loadHome();
   window.xbToggleHindiMode=mode=>{
     st.langMode=(st.langMode===mode)?"":mode;
     st.page=1;
-    const b1=document.getElementById("xbp-hindi"),b2=document.getElementById("xbp-hdub");
+    const b1=document.getElementById("xbp-hindi"),b2=document.getElementById("xbp-south"),b3=document.getElementById("xbp-hdub");
     if(b1)b1.classList.toggle("active",st.langMode==="hi");
-    if(b2)b2.classList.toggle("active",st.langMode==="hdub");
+    if(b2)b2.classList.toggle("active",st.langMode==="south");
+    if(b3)b3.classList.toggle("active",st.langMode==="hdub");
     document.getElementById("xb-filter-grid").innerHTML='<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">Loading...</div>';
     fetchTmdb(false);
   };
@@ -738,13 +740,30 @@ loadHome();
     let g=[];if(st.type==="anime")g.push("16");if(st.genre)g.push(st.genre);
     if(g.length)u+=`&with_genres=${g.join(",")}`;
     if(st.country)u+=`&with_origin_country=${st.country}`;
+    /*XB_LANG_FILTER_V55*/
+    if(st.langMode==="hi"){
+      if(st.type==="anime")u+=`&watch_region=IN&vote_count.gte=50`;
+      else u+=`&with_original_language=hi`;
+      if(ep==="tv")u+=`&without_genres=10766%2C10767%2C10763`;
+    }else if(st.langMode==="south"){
+      u+=`&with_original_language=ta%7Cte%7Cml%7Ckn`;
+      if(ep==="tv")u+=`&without_genres=10766%2C10767%2C10763`;
+    }else if(st.langMode==="hdub"){
+      if(st.type==="anime")u+=`&watch_region=IN&vote_count.gte=100`;
+      else if(ep==="tv")u+=`&with_original_language=en%7Cko%7Ces%7Cja&watch_region=IN&without_genres=10766%2C10767%2C10763&vote_count.gte=150`;
+      else u+=`&with_original_language=en%7Cta%7Cte%7Cko&region=IN&watch_region=IN&vote_count.gte=150`;
+    }
+    if(!st.year){
+      const td=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+      u+=`&${ep==="tv"?"first_air_date":"primary_release_date"}.lte=${td}`;
+    }
     if(st.year){const yp=ep==="tv"?"first_air_date":"primary_release_date";if(st.year.endsWith("s")){const s0=parseInt(st.year);u+=`&${yp}.gte=${s0}-01-01&${yp}.lte=${s0+9}-12-31`;}else u+=`&${yp}.gte=${st.year}-01-01&${yp}.lte=${st.year}-12-31`;}
     try{
       const d=await(await fetch(u)).json();
       const html=(d.results||[]).map(it=>{
         const ttl=it.title||it.name||"Untitled",img=it.poster_path?"https://image.tmdb.org/t/p/w342"+it.poster_path:"";
         const pl=encodeURIComponent(JSON.stringify({id:it.id,title:ttl,name:ttl,poster_path:it.poster_path,backdrop_path:it.backdrop_path,overview:it.overview||"",vote_average:it.vote_average||7,release_date:it.release_date||it.first_air_date||"",media_type:ep}));
-        return `<div class="xb-card" onclick="xbOpenTmdbItem('${pl}')"><div class="xb-poster">${img?`<img src="${img}" loading="lazy">`:""}<div class="xb-badge">${st.langMode==="hi"||it.original_language==="hi"?"Hindi":(st.langMode==="hdub"?"Hindi Dub":(st.country==="IN"?"Indian":"HD"))}</div><div class="xb-rate">${it.vote_average?it.vote_average.toFixed(1):"HD"}</div></div><div class="xb-title">${esc(ttl)}</div><div class="xb-sub">${(it.release_date||it.first_air_date||"").slice(0,4)} • ${ep.toUpperCase()}</div></div>`;
+        return `<div class="xb-card" onclick="xbOpenTmdbItem('${pl}')"><div class="xb-poster">${img?`<img src="${img}" loading="lazy">`:""}<div class="xb-badge">${st.langMode==="south"||/^(ta|te|ml|kn)$/.test(it.original_language||"")?({ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada"}[it.original_language]||"South"):(st.langMode==="hi"||it.original_language==="hi"?"Hindi":(st.langMode==="hdub"?"Hindi Dub":(st.country==="IN"?"Indian":"HD")))}</div><div class="xb-rate">${it.vote_average?it.vote_average.toFixed(1):"HD"}</div></div><div class="xb-title">${esc(ttl)}</div><div class="xb-sub">${(it.release_date||it.first_air_date||"").slice(0,4)} • ${ep.toUpperCase()}</div></div>`;
       }).join("");
       const gr=document.getElementById("xb-filter-grid");
       gr.innerHTML=app?gr.innerHTML+html:(html||'<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">No results</div>');
@@ -754,8 +773,19 @@ loadHome();
     const it=JSON.parse(decodeURIComponent(enc));
     xbAddHistory({id:"tmdb_"+it.id,title:it.title,type:it.media_type,img:it.backdrop_path?"https://image.tmdb.org/t/p/w300"+it.backdrop_path:(it.poster_path?"https://image.tmdb.org/t/p/w300"+it.poster_path:""),pct:Math.floor(10+Math.random()*30),payload:enc,isAdult:false});
     xbClose("xb-filter-page");
-    if(typeof window.openDetail==="function")window.openDetail(enc);
-    else if(typeof window.openPlayer==="function")window.openPlayer(enc);
+    const norm=Object.assign({},it,{
+      tmdb_id:it.tmdb_id||it.id,
+      id:it.id||it.tmdb_id,
+      media_type:it.media_type||((st.type==="tv"||st.type==="anime")?"tv":"movie"),
+      poster:it.poster||(it.poster_path?(it.poster_path.startsWith("http")?it.poster_path:"https://image.tmdb.org/t/p/w342"+it.poster_path):""),
+      backdrop:it.backdrop||(it.backdrop_path?(it.backdrop_path.startsWith("http")?it.backdrop_path:"https://image.tmdb.org/t/p/w780"+it.backdrop_path):""),
+      year:it.year||String(it.release_date||it.first_air_date||"").slice(0,4),
+      rating:it.rating||(it.vote_average?Number(it.vote_average).toFixed(1):"7.0")
+    });
+    const normEnc=encodeURIComponent(JSON.stringify(norm));
+    if(typeof openItem==="function")openItem(normEnc);
+    else if(typeof window.openDetail==="function")window.openDetail(normEnc);
+    else if(typeof window.openPlayer==="function")window.openPlayer(normEnc);
   };
   window.xbLoadAdult=(q,el)=>{st.adultQuery=q;st.page=1;document.querySelectorAll("#xb-adult-cats .xb-pill").forEach(x=>x.classList.remove("active"));if(el)el.classList.add("active");document.getElementById("xb-filter-grid").innerHTML='<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">Loading 18+...</div>';fetchAdult(false);};
   window.xbSearchAdult=()=>{const q=document.getElementById("xb-adult-q").value.trim();if(!q)return;st.adultQuery=q;st.page=1;fetchAdult(false);};
@@ -4537,9 +4567,10 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V53_LANG_END -->
 
-<!-- XBOX_V54_FILTER_START -->
+
+<!-- XBOX_V55_FILTER_START -->
 <style>
-#xbp-hindi.active,#xbp-hdub.active{background:#00E676 !important;color:#07110d !important;border-color:#00E676 !important;font-weight:800 !important}
+#xbp-hindi.active,#xbp-south.active,#xbp-hdub.active{background:#00E676 !important;color:#07110d !important;border-color:#00E676 !important;font-weight:800 !important}
 </style>
-<!-- XBOX_V54_FILTER_END -->
+<!-- XBOX_V55_FILTER_END -->
 </body></html>
