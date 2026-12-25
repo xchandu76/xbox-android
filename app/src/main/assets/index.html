@@ -580,6 +580,8 @@ loadHome();
     <div id="xbt-adult" class="xb-tab adult-tab" onclick="xbSetType('adult')">🔞 18+ Erotic</div>
   </div>
   <div id="xb-tmdb-pills" class="xb-pills">
+    <div id="xbp-hindi" class="xb-pill" onclick="xbToggleHindiMode('hi')">🇮🇳 Hindi</div>
+    <div id="xbp-hdub" class="xb-pill" onclick="xbToggleHindiMode('hdub')">🎧 Hindi Dubbed</div>
     <div id="xbp-genre" class="xb-pill" onclick="xbOpenPicker('genre')">Genre ⌄</div>
     <div id="xbp-country" class="xb-pill" onclick="xbOpenPicker('country')">Country ⌄</div>
     <div id="xbp-year" class="xb-pill" onclick="xbOpenPicker('year')">Year ⌄</div>
@@ -686,7 +688,7 @@ loadHome();
   const COUNTRIES=[{id:"",name:"All"},{id:"IN",name:"India"},{id:"US",name:"United States"},{id:"GB",name:"United Kingdom"},{id:"KR",name:"Korea"},{id:"JP",name:"Japan"},{id:"CN",name:"China"},{id:"FR",name:"France"},{id:"ES",name:"Spain"},{id:"TH",name:"Thailand"},{id:"PK",name:"Pakistan"},{id:"TR",name:"Turkey"}];
   const YEARS=[{id:"",name:"All"},{id:"2026",name:"2026"},{id:"2025",name:"2025"},{id:"2024",name:"2024"},{id:"2023",name:"2023"},{id:"2022",name:"2022"},{id:"2021",name:"2021"},{id:"2020",name:"2020"},{id:"2010s",name:"2010s"},{id:"2000s",name:"2000s"},{id:"1990s",name:"1990s"}];
   const LANGS=["Auto","English","हिन्दी (Hindi)","اردو (Urdu)","ਪੰਜਾਬੀ (Punjabi)","বাংলা (Bangla)","Español","Français"];
-  let st={type:"movie",genre:"",genreName:"Genre",country:"",countryName:"Country",year:"",yearName:"Year",page:1,adultQuery:"indian",curAdult:null,adultList:[],authMode:"signup"};
+  let st={type:"movie",genre:"",genreName:"Genre",country:"",countryName:"Country",year:"",yearName:"Year",langMode:"",page:1,adultQuery:"indian",curAdult:null,adultList:[],authMode:"signup"};
   const getPrefs=()=>JSON.parse(localStorage.getItem("xb_prefs")||'{"lang":"Auto","watchOpt":"Streaming","familyMode":false,"bgDownload":true,"miniplayer":true}');
   const savePrefs=p=>{localStorage.setItem("xb_prefs",JSON.stringify(p));applyPrefs();};
   const getUser=()=>{let u=JSON.parse(localStorage.getItem("xb_user")||"null");if(!u){u={loggedIn:false,name:"",email:"",id:String(Math.floor(1e9+Math.random()*9e9)),points:10,lastCheckin:"",days:1};localStorage.setItem("xb_user",JSON.stringify(u));}return u;};
@@ -721,6 +723,15 @@ loadHome();
     document.getElementById("xb-filter-grid").innerHTML='<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">Loading...</div>';
     if(a)fetchAdult(false);else fetchTmdb(false);
   };
+  window.xbToggleHindiMode=mode=>{
+    st.langMode=(st.langMode===mode)?"":mode;
+    st.page=1;
+    const b1=document.getElementById("xbp-hindi"),b2=document.getElementById("xbp-hdub");
+    if(b1)b1.classList.toggle("active",st.langMode==="hi");
+    if(b2)b2.classList.toggle("active",st.langMode==="hdub");
+    document.getElementById("xb-filter-grid").innerHTML='<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">Loading...</div>';
+    fetchTmdb(false);
+  };
   async function fetchTmdb(app){
     const ep=(st.type==="tv"||st.type==="anime")?"tv":"movie";
     let u=`https://api.themoviedb.org/3/discover/${ep}?api_key=${TMDB_KEY}&page=${st.page}&sort_by=popularity.desc`;
@@ -733,7 +744,7 @@ loadHome();
       const html=(d.results||[]).map(it=>{
         const ttl=it.title||it.name||"Untitled",img=it.poster_path?"https://image.tmdb.org/t/p/w342"+it.poster_path:"";
         const pl=encodeURIComponent(JSON.stringify({id:it.id,title:ttl,name:ttl,poster_path:it.poster_path,backdrop_path:it.backdrop_path,overview:it.overview||"",vote_average:it.vote_average||7,release_date:it.release_date||it.first_air_date||"",media_type:ep}));
-        return `<div class="xb-card" onclick="xbOpenTmdbItem('${pl}')"><div class="xb-poster">${img?`<img src="${img}" loading="lazy">`:""}<div class="xb-badge">${st.country==="IN"?"Hindi":"HD"}</div><div class="xb-rate">${it.vote_average?it.vote_average.toFixed(1):"HD"}</div></div><div class="xb-title">${esc(ttl)}</div><div class="xb-sub">${(it.release_date||it.first_air_date||"").slice(0,4)} • ${ep.toUpperCase()}</div></div>`;
+        return `<div class="xb-card" onclick="xbOpenTmdbItem('${pl}')"><div class="xb-poster">${img?`<img src="${img}" loading="lazy">`:""}<div class="xb-badge">${st.langMode==="hi"||it.original_language==="hi"?"Hindi":(st.langMode==="hdub"?"Hindi Dub":(st.country==="IN"?"Indian":"HD"))}</div><div class="xb-rate">${it.vote_average?it.vote_average.toFixed(1):"HD"}</div></div><div class="xb-title">${esc(ttl)}</div><div class="xb-sub">${(it.release_date||it.first_air_date||"").slice(0,4)} • ${ep.toUpperCase()}</div></div>`;
       }).join("");
       const gr=document.getElementById("xb-filter-grid");
       gr.innerHTML=app?gr.innerHTML+html:(html||'<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b93a6">No results</div>');
@@ -4526,4 +4537,9 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V53_LANG_END -->
 
+<!-- XBOX_V54_FILTER_START -->
+<style>
+#xbp-hindi.active,#xbp-hdub.active{background:#00E676 !important;color:#07110d !important;border-color:#00E676 !important;font-weight:800 !important}
+</style>
+<!-- XBOX_V54_FILTER_END -->
 </body></html>
