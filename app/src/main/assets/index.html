@@ -4370,4 +4370,160 @@ body.land-mode #xb44-pset-btn{display:none !important}
 </script>
 <!-- XBOX_V51_END -->
 
+<!-- XBOX_V53_LANG_START -->
+<script>
+(function(){
+  const HI_MAP = {
+    "Home": "होम",
+    "Filter": "फ़िल्टर",
+    "Search": "खोजें",
+    "Saved": "सेव्ड",
+    "Downloads": "डाउनलोड्स",
+    "Me": "मेरा खाता",
+    "Settings": "सेटिंग्स",
+    "Language": "भाषा",
+    "Watch Options": "देखने के विकल्प",
+    "Family Mode": "फैमिली मोड",
+    "Download in background": "बैकग्राउंड में डाउनलोड",
+    "Auto activate Miniplayer": "मिनीप्लेयर ऑटो चालू करें",
+    "Default Audio Language": "डिफ़ॉल्ट ऑडियो भाषा",
+    "Clear App Cache": "ऐप कैश साफ़ करें",
+    "Refresh home & catalog data": "होम और कैटलॉग डेटा रिफ्रेश करें",
+    "18+ Adult Content": "18+ एडल्ट कंटेंट",
+    "Show adult titles in catalog": "कैटलॉग में एडल्ट वीडियो दिखाएं",
+    "Log in to your account": "अपने खाते में लॉग इन करें",
+    "Log in": "लॉग इन",
+    "History": "हिस्ट्री",
+    "My List": "मेरी लिस्ट",
+    "For you": "आपके लिए",
+    "Comments": "कमेंट्स",
+    "Resources": "स्रोत (सर्वर)",
+    "Top Ranking": "टॉप रैंकिंग",
+    "All": "सभी",
+    "Genre": "शैली",
+    "Country": "देश",
+    "Year": "साल",
+    "Change": "बदलें",
+    "Clean": "साफ़ करें",
+    "+ Add to list": "+ मेरी लिस्ट",
+    "＋ Add to My List": "＋ मेरी लिस्ट",
+    "↗ Share": "↗ शेयर",
+    "↓ Download": "↓ डाउनलोड",
+    "▶ View Trailer": "▶ ट्रेलर देखें",
+    "Switch Server ↻": "सर्वर बदलें ↻",
+    "No videos found": "कोई वीडियो नहीं मिला",
+    "Select language": "भाषा चुनें"
+  };
+
+  function isHindiUI(){
+    try{
+      const p = JSON.parse(localStorage.getItem("xb_prefs") || "{}");
+      return typeof p.lang === "string" && /hindi|हिन्दी/i.test(p.lang);
+    }catch(e){ return false; }
+  }
+
+  function applyHindiUI(){
+    const hi = isHindiUI();
+    document.documentElement.setAttribute("data-ui-lang", hi ? "hi" : "en");
+    const els = document.querySelectorAll("button, span, div, h1, h2, h3, b, p, a");
+    for(const el of els){
+      if(el.closest("#p-box, script, style, #xb-ap-frame")) continue;
+      if(el.id === "xb48-ap-dl" || el.id === "lang-btn" || el.id === "xb-set-lang" || el.id === "me-lang") continue;
+      if(el.children.length > 0) continue;
+      const raw = (el.textContent || "").trim();
+      if(!raw) continue;
+      if(!el.dataset.xbEn && HI_MAP[raw]) el.dataset.xbEn = raw;
+      const orig = el.dataset.xbEn;
+      if(orig && HI_MAP[orig]){
+        const target = hi ? HI_MAP[orig] : orig;
+        if(el.textContent.trim() !== target) el.textContent = target;
+        if(orig === "+ Add to list" && el.parentElement){
+          el.parentElement.classList.add("xb50-act-row");
+        }
+      }
+    }
+  }
+
+  function matchLangCodes(label){
+    const s = String(label || "").toLowerCase();
+    if(s.includes("hindi")) return ["hi", "hin", "hindi", "हिन्दी"];
+    if(s.includes("tamil")) return ["ta", "tam", "tamil"];
+    if(s.includes("telugu")) return ["te", "tel", "telugu"];
+    if(s.includes("english")) return ["en", "eng", "english"];
+    return [];
+  }
+
+  function trySwitchNativeAudio(label){
+    const codes = matchLangCodes(label);
+    if(!codes.length) return false;
+    let switched = false;
+    try{
+      const h = window.hls || window._hls;
+      if(h && Array.isArray(h.audioTracks) && h.audioTracks.length > 1){
+        const idx = h.audioTracks.findIndex(t => {
+          const hay = ((t.lang || "") + " " + (t.name || "")).toLowerCase();
+          return codes.some(c => hay.includes(c));
+        });
+        if(idx >= 0){ h.audioTrack = idx; switched = true; }
+      }
+    }catch(e){}
+    try{
+      const vid = document.querySelector("#p-box video");
+      if(vid && vid.audioTracks && vid.audioTracks.length > 1){
+        for(let i = 0; i < vid.audioTracks.length; i++){
+          const tr = vid.audioTracks[i];
+          const hay = ((tr.language || "") + " " + (tr.label || "")).toLowerCase();
+          if(codes.some(c => hay.includes(c))){
+            for(let j = 0; j < vid.audioTracks.length; j++) vid.audioTracks[j].enabled = (j === i);
+            switched = true;
+            break;
+          }
+        }
+      }
+    }catch(e){}
+    return switched;
+  }
+
+  if(typeof window.setLang === "function" && !window.setLang._xb53Wrapped){
+    const origSetLang = window.setLang;
+    window.setLang = function(l){
+      const res = origSetLang.apply(this, arguments);
+      setTimeout(() => {
+        const switched = trySwitchNativeAudio(l);
+        const pBox = document.getElementById("p-box");
+        const hasIframe = !!(pBox && pBox.querySelector("iframe"));
+        if(switched){
+          if(window.xbToast) xbToast("Audio switched: " + l);
+        } else if(hasIframe && l !== "Original Audio"){
+          if(window.xbToast) xbToast(l + " saved. Iframe video me player ke andar ⚙ / Audio icon se language chunein.");
+        }
+      }, 250);
+      return res;
+    };
+    window.setLang._xb53Wrapped = true;
+  }
+
+  if(typeof window.xbPick === "function" && !window.xbPick._xb53Wrapped){
+    const origPick = window.xbPick;
+    window.xbPick = function(k, id, name){
+      const r = origPick.apply(this, arguments);
+      if(k === "lang") setTimeout(applyHindiUI, 60);
+      return r;
+    };
+    window.xbPick._xb53Wrapped = true;
+  }
+
+  document.addEventListener("loadedmetadata", e => {
+    if(e.target && e.target.tagName === "VIDEO"){
+      const pref = localStorage.getItem("pref_lang") || "Hindi dub";
+      if(pref !== "Original Audio") trySwitchNativeAudio(pref);
+    }
+  }, true);
+
+  setTimeout(applyHindiUI, 300);
+  setInterval(applyHindiUI, 1200);
+})();
+</script>
+<!-- XBOX_V53_LANG_END -->
+
 </body></html>
